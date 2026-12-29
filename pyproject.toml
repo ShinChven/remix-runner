@@ -3,6 +3,8 @@ name = "remix-runner"
 version = "0.1.0"
 description = "Runs open image models on your own machine for Remix Studio"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "httpx>=0.27,<1",

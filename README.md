@@ -182,3 +182,8 @@ uv run --with diffsynth==2.2.5 pytest tests/test_cuda.py
 ```
 
 The design is in [docs/PLAN.md](docs/PLAN.md).
+
+## License
+
+[MIT](LICENSE). The models have licenses of their own: see the
+[MiniMax H3 Image license](https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/main/LICENSE).
