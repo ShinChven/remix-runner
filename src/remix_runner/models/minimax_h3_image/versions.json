@@ -1,0 +1,239 @@
+{
+  "files": {
+    "dit_int8": {
+      "path": "diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors",
+      "bytes": 20979314802,
+      "sha256": "83eb140f1ff95c068f8a6886e6d3f3d0d4ab2e07bb2fe6d2ef992a51146ee622",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Comfy-Org/MiniMax-H3-Image/resolve/b8ebf14be96f02e5c58960620a101de71b0bd9f3/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors",
+        "huggingface": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/892de7cb61df49753bf15145a711154803a355cb/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors"
+      }
+    },
+    "dit_bf16": {
+      "path": "diffusion_models/minimax_h3_image_pruned_bf16.safetensors",
+      "bytes": 40234657162,
+      "sha256": "a767f5325db019588b3491a93d80288d336c826a7aeb87bec67675e554367222",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Comfy-Org/MiniMax-H3-Image/resolve/b8ebf14be96f02e5c58960620a101de71b0bd9f3/diffusion_models/minimax_h3_image_pruned_bf16.safetensors",
+        "huggingface": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/0bb149f51e3156ed4b90dd45d5620346bfe1df8f/diffusion_models/minimax_h3_image_pruned_bf16.safetensors"
+      }
+    },
+    "text_encoder_int8": {
+      "path": "text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+      "bytes": 27141342152,
+      "sha256": "bc2ced0fbea64757fa9acddccfc0b3f4819d1dcf1da6c124d690d368be283923",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Comfy-Org/MiniMax-H3-Image/resolve/b8ebf14be96f02e5c58960620a101de71b0bd9f3/text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+        "huggingface": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/892de7cb61df49753bf15145a711154803a355cb/text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors"
+      }
+    },
+    "text_encoder_bf16": {
+      "path": "text_encoders/qwen3vl_32b_minimax_h3_bf16.safetensors",
+      "bytes": 51506295256,
+      "sha256": "600d567f6a9629c8574e8e7041b199bdd9c59a986afa7906910a81919610607d",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Comfy-Org/MiniMax-H3/resolve/0207c9bd588fa1f060aafa9bfe0e98f46056ae5d/text_encoders/qwen3vl_32b_minimax_h3_bf16.safetensors",
+        "huggingface": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/54472221d27c695fca9621b0c3ed52f06c4af707/text_encoders/qwen3vl_32b_minimax_h3_bf16.safetensors"
+      }
+    },
+    "decoder": {
+      "path": "vae/minimax_h3_image_vae_fp16.safetensors",
+      "bytes": 1168505312,
+      "sha256": "d80e9c2e5cfc9844869961ff5a58c9a9e52182df6bfb30b26018dd7f348721af",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Comfy-Org/MiniMax-H3-Image/resolve/b8ebf14be96f02e5c58960620a101de71b0bd9f3/vae/minimax_h3_image_vae_fp16.safetensors",
+        "huggingface": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/892de7cb61df49753bf15145a711154803a355cb/vae/minimax_h3_image_vae_fp16.safetensors"
+      }
+    },
+    "tokenizer": {
+      "path": "tokenizer.json",
+      "bytes": 7032403,
+      "sha256": "a5d85b6dcc535e6b93115a9ef287e6132fdbf30270da6218194ba742261173c7",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3-Image/resolve/9c8df9ed12b308eb70c32b7cd69a505e03785dff/tokenizer/tokenizer.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/resolve/492fd8c4eca666f1085f57e30738c1e0d86b3439/tokenizer/tokenizer.json"
+      }
+    },
+    "decoder_config": {
+      "path": "vae/config.json",
+      "bytes": 1826,
+      "sha256": "7fcc21bec549804ff0a04d8246e7f90e679d4f8d4b0a27a252bbd18c30e3e4bb",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3-Image/resolve/e5cd4705e4e1f61adea2a1a5cd7f708995e99428/vae/config.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/resolve/492fd8c4eca666f1085f57e30738c1e0d86b3439/vae/config.json"
+      }
+    },
+    "cuda_dit": {
+      "path": "models/dit_8bit_int8.safetensors",
+      "bytes": 20202699112,
+      "sha256": "b6da1325049c1d51a6f085e7223e978dac11b881b41a9b8f007565e90d148380",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/DiffSynth-Studio/MiniMax-H3-Image-EntroPack/resolve/a69e5306bfbb4a88f8d532dc733a04c8471d76d9/models/dit_8bit_int8.safetensors",
+        "huggingface": "https://huggingface.co/DiffSynth-Studio/MiniMax-H3-Image-EntroPack/resolve/d240ef20c1a0a142cfb3e85c74166e7838bef03c/models/dit_8bit_int8.safetensors"
+      }
+    },
+    "cuda_dit_config": {
+      "path": "models/dit_8bit_int8.json",
+      "bytes": 1583,
+      "sha256": "ecaba2d7c783d4adab9d23cf3920b88ca4d305179d6ef51689f26dfc98bed2e8",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/DiffSynth-Studio/MiniMax-H3-Image-EntroPack/resolve/a69e5306bfbb4a88f8d532dc733a04c8471d76d9/models/dit_8bit_int8.json",
+        "huggingface": "https://huggingface.co/DiffSynth-Studio/MiniMax-H3-Image-EntroPack/resolve/d240ef20c1a0a142cfb3e85c74166e7838bef03c/models/dit_8bit_int8.json"
+      }
+    },
+    "cuda_vae": {
+      "path": "models/vae_int8.safetensors",
+      "bytes": 766356456,
+      "sha256": "95d6c5195d73bb1afc19154bcb9facd69c935d5a8231aed42c418d11682e5287",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/DiffSynth-Studio/MiniMax-H3-Image-EntroPack/resolve/317b3dddf6c06477bc052974298707d83c28e489/models/vae_int8.safetensors",
+        "huggingface": "https://huggingface.co/DiffSynth-Studio/MiniMax-H3-Image-EntroPack/resolve/d240ef20c1a0a142cfb3e85c74166e7838bef03c/models/vae_int8.safetensors"
+      }
+    },
+    "cuda_text_encoder": {
+      "path": "models/MiniMax-H3/text_encoder_int8_convrot.safetensors",
+      "bytes": 26552272736,
+      "sha256": "32b16aa6b6ef06db31e7d04c2ae34e261362ef428f963655d9c4aa3f1dd6e9d7",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/DiffSynth-Studio/EntroPackPreQuants/resolve/39306188b64eb4091ea57db5f9c614e2c0e4d65a/models/MiniMax-H3/text_encoder_int8_convrot.safetensors",
+        "huggingface": "https://huggingface.co/DiffSynth-Studio/EntroPackPreQuants/resolve/f3dcb26600b7a28e9e43becfb0e8b23865db62ac/models/MiniMax-H3/text_encoder_int8_convrot.safetensors"
+      }
+    },
+    "cuda_text_encoder_config": {
+      "path": "models/MiniMax-H3/text_encoder_int8_convrot.json",
+      "bytes": 378,
+      "sha256": "88db131171a817ade233a66859df077a2d56d61612e539e4d96f671628339467",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/DiffSynth-Studio/EntroPackPreQuants/resolve/4250117e99d0c2ace207a42f1aebe9f69e9cf133/models/MiniMax-H3/text_encoder_int8_convrot.json",
+        "huggingface": "https://huggingface.co/DiffSynth-Studio/EntroPackPreQuants/resolve/f3dcb26600b7a28e9e43becfb0e8b23865db62ac/models/MiniMax-H3/text_encoder_int8_convrot.json"
+      }
+    },
+    "cuda_heads": {
+      "path": "pdd_fused_heads.safetensors",
+      "bytes": 12388808,
+      "sha256": "c07093a098e3bef4d43cd29c33e239a0c45424c5ff40dfcc864df00b8d664738",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3-Image/resolve/31b0ff623a8fb319718ac109cb76fe5504f1182d/pdd_fused_heads.safetensors",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/resolve/8ced60068623def5b74b4d10558117cb61d6482d/pdd_fused_heads.safetensors"
+      }
+    },
+    "processor_chat": {
+      "path": "processor/chat_template.json",
+      "bytes": 5499,
+      "sha256": "5c72a170d2a4a1a3bc5adad2e689ae28138a9700e5b8c96c0266331e86c0acce",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3-Image/resolve/31b0ff623a8fb319718ac109cb76fe5504f1182d/processor/chat_template.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/resolve/8ced60068623def5b74b4d10558117cb61d6482d/processor/chat_template.json"
+      }
+    },
+    "processor_merges": {
+      "path": "processor/merges.txt",
+      "bytes": 1671839,
+      "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3-Image/resolve/31b0ff623a8fb319718ac109cb76fe5504f1182d/processor/merges.txt",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/resolve/8ced60068623def5b74b4d10558117cb61d6482d/processor/merges.txt"
+      }
+    },
+    "processor_images": {
+      "path": "processor/preprocessor_config.json",
+      "bytes": 390,
+      "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3-Image/resolve/31b0ff623a8fb319718ac109cb76fe5504f1182d/processor/preprocessor_config.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/resolve/8ced60068623def5b74b4d10558117cb61d6482d/processor/preprocessor_config.json"
+      }
+    },
+    "processor_tokenizer": {
+      "path": "processor/tokenizer.json",
+      "bytes": 7032403,
+      "sha256": "a5d85b6dcc535e6b93115a9ef287e6132fdbf30270da6218194ba742261173c7",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3-Image/resolve/9c8df9ed12b308eb70c32b7cd69a505e03785dff/processor/tokenizer.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/resolve/8ced60068623def5b74b4d10558117cb61d6482d/processor/tokenizer.json"
+      }
+    },
+    "processor_tokenizer_config": {
+      "path": "processor/tokenizer_config.json",
+      "bytes": 11003,
+      "sha256": "a07e942ac874baa13758de8d1fbdb186683cc03416b5589e1b6671c6b3057c68",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3-Image/resolve/9c8df9ed12b308eb70c32b7cd69a505e03785dff/processor/tokenizer_config.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/resolve/8ced60068623def5b74b4d10558117cb61d6482d/processor/tokenizer_config.json"
+      }
+    },
+    "processor_videos": {
+      "path": "processor/video_preprocessor_config.json",
+      "bytes": 385,
+      "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3-Image/resolve/9c8df9ed12b308eb70c32b7cd69a505e03785dff/processor/video_preprocessor_config.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/resolve/8ced60068623def5b74b4d10558117cb61d6482d/processor/video_preprocessor_config.json"
+      }
+    },
+    "processor_vocab": {
+      "path": "processor/vocab.json",
+      "bytes": 2776833,
+      "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3-Image/resolve/9c8df9ed12b308eb70c32b7cd69a505e03785dff/processor/vocab.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/resolve/8ced60068623def5b74b4d10558117cb61d6482d/processor/vocab.json"
+      }
+    }
+  },
+  "versions": {
+    "int8": {
+      "name": "MiniMax H3 Image, INT8 (Apple Silicon)",
+      "backend": "mlx",
+      "revision": "h3-image-mlx-0.1.0a10",
+      "platform": "macos-arm64",
+      "min_memory_gb": 16,
+      "experimental": false,
+      "files": [
+        "dit_int8",
+        "text_encoder_int8",
+        "decoder",
+        "tokenizer",
+        "decoder_config"
+      ]
+    },
+    "bf16": {
+      "name": "MiniMax H3 Image, BF16 (Apple Silicon)",
+      "backend": "mlx",
+      "revision": "h3-image-mlx-0.1.0a10",
+      "platform": "macos-arm64",
+      "min_memory_gb": 32,
+      "experimental": true,
+      "files": [
+        "dit_bf16",
+        "text_encoder_bf16",
+        "decoder",
+        "tokenizer",
+        "decoder_config"
+      ]
+    },
+    "int8-cuda": {
+      "name": "MiniMax H3 Image, INT8 (NVIDIA)",
+      "backend": "cuda",
+      "revision": "diffsynth-2.2.5",
+      "platform": "linux-x86_64",
+      "min_memory_gb": 30,
+      "experimental": true,
+      "files": [
+        "cuda_dit",
+        "cuda_dit_config",
+        "cuda_vae",
+        "cuda_text_encoder",
+        "cuda_text_encoder_config",
+        "cuda_heads",
+        "processor_chat",
+        "processor_merges",
+        "processor_images",
+        "processor_tokenizer",
+        "processor_tokenizer_config",
+        "processor_videos",
+        "processor_vocab"
+      ]
+    }
+  }
+}
