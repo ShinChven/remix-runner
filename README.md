@@ -59,16 +59,9 @@ You need:
 
 ### Once
 
-1. On your computer, in this folder, pack the runner. Then upload `dist/remix_runner-0.1.0.tar.gz` to the
-   top folder of your Google Drive.
-
-   ```bash
-   uv build --sdist
-   ```
-
-2. In Remix Studio, open **Connected apps**, then **Runners**, and add a runner for Colab. Do not reuse the
+1. In Remix Studio, open **Connected apps**, then **Runners**, and add a runner for Colab. Do not reuse the
    one from your Mac: one credential is for one machine at a time.
-3. In Colab, open **Secrets** (the key icon on the left). Add these three and switch on notebook access for
+2. In Colab, open **Secrets** (the key icon on the left). Add these three and switch on notebook access for
    each. They stay in your Google account and are not saved in the notebook.
 
    | Name | Value |
@@ -83,23 +76,21 @@ Choose the GPU under **Runtime > Change runtime type**, paste this into one cell
 
 ```python
 import os
-from google.colab import drive, userdata
+from google.colab import userdata
 
 for name in ("REMIX_RUNNER_SERVER", "REMIX_RUNNER_CLIENT_ID", "REMIX_RUNNER_CLIENT_SECRET"):
     os.environ[name] = userdata.get(name)
 
-drive.mount("/content/drive")
-
 !pip install -q uv \
-  && tar xzf /content/drive/MyDrive/remix_runner-0.1.0.tar.gz -C /content \
-  && cd /content/remix_runner-0.1.0 \
+  && curl -fsSL https://github.com/ShinChven/remix-runner/archive/refs/heads/main.tar.gz | tar xz -C /content \
+  && cd /content/remix-runner-main \
   && uv sync --extra cuda --no-dev \
   && uv run --no-sync remix-runner models deploy minimax-h3-image@int8-cuda --source huggingface \
   && uv run --no-sync remix-runner start
 ```
 
-The cell keeps running while the runner is online. If a step fails, the ones after it do not run. Stop the
-cell to go offline.
+This installs the newest version from GitHub. The cell keeps running while the runner is online. If a step
+fails, the ones after it do not run. Stop the cell to go offline.
 
 A new Colab session starts empty, so it downloads the model (47.5 GB) again. When Colab ends a session, run
 the cell again. An unfinished job goes back to the queue by itself.
