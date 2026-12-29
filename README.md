@@ -82,8 +82,9 @@ for name in ("REMIX_RUNNER_SERVER", "REMIX_RUNNER_CLIENT_ID", "REMIX_RUNNER_CLIE
     os.environ[name] = userdata.get(name)
 
 !pip install -q uv \
-  && curl -fsSL https://github.com/ShinChven/remix-runner/archive/refs/heads/main.tar.gz | tar xz -C /content \
-  && cd /content/remix-runner-main \
+  && rm -rf /content/remix-runner \
+  && git clone -q --depth 1 https://github.com/ShinChven/remix-runner.git /content/remix-runner \
+  && cd /content/remix-runner \
   && uv sync --extra cuda --no-dev \
   && uv run --no-sync remix-runner models deploy minimax-h3-image@int8-cuda --source huggingface \
   && uv run --no-sync remix-runner start
