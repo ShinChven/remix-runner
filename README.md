@@ -8,7 +8,7 @@ The computer only makes outgoing connections, so nothing needs to be opened to t
 |---|---|---|---|
 | `minimax-h3-image@int8` | Mac with Apple Silicon | 49.3 GB | Tested on an M1 Max with 64 GB |
 | `minimax-h3-image@bf16` | Mac with Apple Silicon | 92.9 GB | Experimental, not run yet |
-| `minimax-h3-image@int8-cuda` | Linux with an NVIDIA GPU | 47.5 GB | Experimental, never run on a real GPU |
+| `minimax-h3-image@int8-cuda` | Linux with an NVIDIA GPU | 47.5 GB | Experimental, only a small image made on Colab so far |
 
 ## Set up on a Mac
 
@@ -18,11 +18,15 @@ Needs [uv](https://docs.astral.sh/uv/). In this folder:
 uv tool install --python 3.12 --editable '.[mlx]'
 ```
 
-Download, check and test the model:
+Download and check the model:
 
 ```bash
 remix-runner models deploy minimax-h3-image@int8
 ```
+
+The download uses one connection per file. To try 16, install [aria2](https://aria2.github.io/) and add
+`--downloader aria2c`. Whether that is faster depends on your network. Keep the same choice when you continue
+an unfinished download: the built-in one cannot continue a file that aria2c started.
 
 In Remix Studio, open **Connected apps**, then **Runners**, choose **Add runner**, and copy the server address, client ID and
 client secret when asked by:
@@ -47,8 +51,8 @@ In a project, choose the provider **Remix Runner** and its model, then generate 
 
 ## Set up on Google Colab
 
-**The NVIDIA version has never run on a real GPU yet, on Colab or anywhere else.** Its code was checked
-against DiffSynth-Studio 2.2.5 with stand-in weights only.
+**This is experimental.** It has made a small image on a Colab GPU. Larger images and editing have not been
+checked there yet.
 
 You need:
 
@@ -98,7 +102,7 @@ the cell again. An unfinished job goes back to the queue by itself.
 
 ## Set up on your own Linux machine with an NVIDIA GPU
 
-This is the same untested version. It needs a GPU with 24 GB or more and compute capability 8.0 or newer,
+This is the same experimental version. It needs a GPU with 24 GB or more and compute capability 8.0 or newer,
 30 GB of memory and about 60 GB of free disk. Deploying checks this before it downloads anything.
 
 ```bash
@@ -128,8 +132,8 @@ To edit, add up to 16 images with `--image`. The prompt refers to them in order:
 remix-runner run-local --image cup.png --prompt "Make the cup in <Picture 1> green"
 ```
 
-`--quality` is `2K` (default), `4K`, or `0.5K` for a quick test. `--aspect-ratio` is 1:1, 4:3, 3:4,
-3:2, 2:3, 16:9 or 9:16.
+`--quality` is `2K` (default), `4K`, or `0.5K` for a quick test. `--aspect-ratio` is 1:1, 5:4, 4:5,
+4:3, 3:4, 3:2, 2:3, 16:9, 9:16, 2:1, 1:2, 21:9, 9:21, 3:1 or 1:3.
 
 ## Manage models
 

@@ -115,8 +115,3 @@ class Model(ABC):
         cancel: threading.Event,
     ) -> GenerateResult:
         """Render one image into request.output. Raises Cancelled soon after `cancel` is set."""
-
-    @abstractmethod
-    def test(self, version: Version, files: Path, output: Path, progress: ProgressCallback,
-             cancel: threading.Event) -> GenerateResult:
-        """Generate one small image to prove that a deployment works."""

@@ -1,7 +1,6 @@
 """NVIDIA backend. Runs DiffSynth-Studio in a process of its own, so that ending it frees the GPU.
 
-Written against DiffSynth-Studio's source and never run on a real GPU yet, so the version is
-marked experimental.
+Only a small image has been made on a real GPU so far, so the version is marked experimental.
 """
 
 from __future__ import annotations

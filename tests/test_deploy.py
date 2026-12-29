@@ -1,5 +1,6 @@
 import dataclasses
 import hashlib
+import json
 import threading
 import time
 
@@ -7,7 +8,7 @@ import httpx
 import pytest
 
 from remix_runner.deploy import Deployer, set_active
-from remix_runner.errors import Cancelled, DeployError, GenerationFailed, ModelNotReady, RunnerError
+from remix_runner.errors import Cancelled, DeployError, ModelNotReady, RunnerError
 from remix_runner.models.base import ModelFile, Version
 
 CONTENT = {"a/weights.bin": b"w" * 9000, "shared.json": b"{}" * 50}
@@ -24,16 +25,8 @@ def make_version(id="v1", revision="r1", content=CONTENT):
 
 
 class FakeModel:
-    def __init__(self):
-        self.fail, self.seen = False, []
-
     def check_machine(self, version, hardware):
         return []
-
-    def test(self, version, files, output, progress, cancel):
-        self.seen.append({f.path: (files / f.path).read_bytes() for f in version.files})
-        if self.fail:
-            raise GenerationFailed("blank")
 
 
 class Server:
@@ -77,10 +70,14 @@ def status(store, version):
     return (deployment.active, deployment.current) if deployment else None
 
 
-def test_deploy_downloads_tests_and_activates(deployer, store, model):
+def deployed(store, version):
+    with store.in_use(version) as files:
+        return {item.path: (files / item.path).read_bytes() for item in version.files}
+
+
+def test_deploy_downloads_and_activates(deployer, store, model):
     version = make_version()
     deployer.deploy(model, version)
-    assert model.seen == [CONTENT]
     assert status(store, version) == (True, "r1")
     with store.in_use(version) as files:
         assert (files / "a/weights.bin").read_bytes() == CONTENT["a/weights.bin"]
@@ -92,21 +89,21 @@ def test_download_resumes(deployer, store, model, server):
     (store.blobs / f"{version.files[0].sha256}.part").write_bytes(CONTENT["a/weights.bin"][:4000])
     deployer.deploy(model, version)
     assert server.requests[0].headers["range"] == "bytes=4000-"
-    assert model.seen == [CONTENT]
+    assert deployed(store, version) == CONTENT
 
 
 @pytest.mark.parametrize("wrong", ["down", "damaged"])
-def test_other_source_is_used_when_one_fails(deployer, model, server, wrong):
+def test_other_source_is_used_when_one_fails(deployer, store, model, server, wrong):
     server.broken = {"one.test": wrong}
     deployer.deploy(model, make_version())
-    assert model.seen == [CONTENT]
+    assert deployed(store, make_version()) == CONTENT
 
 
 def test_damaged_everywhere_fails(deployer, store, model, server):
     server.broken = {"one.test": "damaged", "two.test": "damaged"}
     with pytest.raises(DeployError, match="SHA-256"):
         deployer.deploy(model, make_version())
-    assert not model.seen and status(store, make_version()) is None
+    assert status(store, make_version()) is None
 
 
 def test_active_version_survives_a_failed_or_stopped_update(deployer, store, model, server, cancel):
@@ -115,11 +112,11 @@ def test_active_version_survives_a_failed_or_stopped_update(deployer, store, mod
     server.content = {**CONTENT, "a/weights.bin": b"n" * 9000}
     new = make_version(revision="r2", content=server.content)
 
-    model.fail = True
-    with pytest.raises(GenerationFailed):
+    server.broken = {"one.test": "down", "two.test": "down"}
+    with pytest.raises(DeployError):
         deployer.deploy(model, new)
     assert status(store, old) == (True, "r1")
-    model.fail = False
+    server.broken = {}
     cancel.set()
     with pytest.raises(Cancelled):
         deployer.deploy(model, new)
@@ -218,16 +215,10 @@ def test_remove_waits_for_a_running_job(deployer, store, model):
     assert finished
 
 
-def test_inactive_and_untested_versions_are_not_offered(deployer, store, model):
+def test_inactive_versions_are_not_offered(deployer, store, model):
     version = make_version()
     with pytest.raises(ModelNotReady, match="not deployed"), store.in_use(version):
         pass
-    model.fail = True
-    with pytest.raises(GenerationFailed):
-        deployer.deploy(model, version)
-    with pytest.raises(RunnerError, match="not passed its test"):
-        set_active(store, version, True)
-    model.fail = False
     deployer.deploy(model, version)
     set_active(store, version, False)
     with pytest.raises(ModelNotReady, match="not active"), store.in_use(version):
@@ -240,3 +231,15 @@ def test_inactive_and_untested_versions_are_not_offered(deployer, store, model):
 def test_two_deployments_at_once_are_refused(deployer, store, model):
     with store.deploying(), pytest.raises(RunnerError, match="already running"):
         deployer.deploy(model, make_version())
+
+
+def test_state_from_an_older_runner_still_works(deployer, store, model):
+    """It noted whether each revision had passed a test image."""
+    version = make_version()
+    deployer.deploy(model, version)
+    path = store.root / "state.json"
+    state = json.loads(path.read_text())
+    state["deployments"][version.key]["revisions"]["r1"]["tested"] = False
+    path.write_text(json.dumps(state))
+    set_active(store, version, True)
+    assert deployed(store, version) == CONTENT

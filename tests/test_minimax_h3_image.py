@@ -10,7 +10,7 @@ from remix_runner.errors import Cancelled, GenerationFailed, InvalidRequest
 from remix_runner.models import find_version, stages
 from remix_runner.models.base import GenerateRequest
 from remix_runner.models.minimax_h3_image import common, mlx
-from remix_runner.models.minimax_h3_image.manifest import ASPECT_RATIOS, QUALITIES, output_size, render_size
+from remix_runner.models.minimax_h3_image.manifest import ASPECT_RATIOS, QUALITIES, SMALL, output_size, render_size
 from remix_runner.protocol import Hardware
 
 MODEL, INT8 = find_version("minimax-h3-image@int8")
@@ -23,10 +23,14 @@ def test_sizes():
     assert render_size(2720, 1530) == (2720, 1536)
     assert render_size(3840, 2160) == (3840, 2176)
     for ratio in ASPECT_RATIOS:
-        for quality in QUALITIES:
-            assert all(256 <= side <= 4096 for side in render_size(*output_size(ratio, quality)))
+        across, down = map(int, ratio.split(":"))
+        for quality in (*QUALITIES, SMALL):
+            width, height = output_size(ratio, quality)
+            assert width * down == height * across
+            assert all(256 <= side <= 4096 for side in render_size(width, height))
+            assert width * height <= 3552 * 2368
     with pytest.raises(InvalidRequest):
-        output_size("5:4", "2K")
+        output_size("4:1", "2K")
     with pytest.raises(InvalidRequest):
         output_size("1:1", "1K")
 

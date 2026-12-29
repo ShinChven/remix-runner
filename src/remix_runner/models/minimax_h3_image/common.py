@@ -3,18 +3,15 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
 from pathlib import Path
 
-from PIL import Image, ImageStat
+from PIL import Image
 
 from ...errors import GenerationFailed, InvalidRequest
-from ..base import GenerateRequest, GenerateResult
+from ..base import GenerateRequest
 from .manifest import GRID, MAX_REFERENCES, render_size
 
 STEPS = 6
-TEST_PROMPT = "A red apple on a white wooden table, soft daylight, photograph"
-TEST_SIZE, TEST_SEED = 512, 42
 # The text encoder's pixel budget for one reference, whose short side is scaled to at least 1024.
 MAX_REFERENCE_PIXELS = 12_845_056
 
@@ -62,12 +59,3 @@ def save(rendered: Path, request: GenerateRequest) -> None:
         raise GenerationFailed(f"Could not save the image: {error}") from error
     finally:
         partial.unlink(missing_ok=True)
-
-
-def test(generate: Callable[[GenerateRequest], GenerateResult], output: Path) -> GenerateResult:
-    """Generate one small image, and make sure that there is something in it."""
-    result = generate(GenerateRequest(TEST_PROMPT, TEST_SIZE, TEST_SIZE, TEST_SEED, output))
-    with Image.open(output) as image:
-        if max(ImageStat.Stat(image).stddev) < 5:
-            raise GenerationFailed("The test image is blank")
-    return result

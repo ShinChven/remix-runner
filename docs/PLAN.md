@@ -160,7 +160,7 @@ manifest. The server stores it and replies with the timing settings to follow (s
       "revision": "h3-image-mlx-0.1.0a10",
       "backend": "mlx",
       "options": {
-        "aspectRatios": ["1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16"],
+        "aspectRatios": ["1:1", "5:4", "4:5", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16", "2:1", "1:2", "21:9", "9:21", "3:1", "1:3"],
         "qualities": ["2K", "4K"],
         "supportsReferenceImages": true
       },
@@ -204,9 +204,13 @@ multiples of 32. `h3-image-mlx` allows up to 4096 per side.
 | Aspect ratio | 2K (about 4 MP) | 4K (about 8.3 MP) |
 |---|---|---|
 | 1:1 | 2048×2048 | 2880×2880 |
+| 5:4 / 4:5 | 2240×1792 | 3200×2560 |
 | 4:3 / 3:4 | 2432×1824 | 3328×2496 |
 | 3:2 / 2:3 | 2496×1664 | 3552×2368 |
 | 16:9 / 9:16 | 2720×1530 (renders 2720×1536) | 3840×2160 (renders 3840×2176) |
+| 2:1 / 1:2 | 2880×1440 | 4096×2048 |
+| 21:9 / 9:21 | 3136×1344 | 4032×1728 |
+| 3:1 / 1:3 | 3552×1184 | 4032×1344 |
 
 Where the exact shape does not fit the 32-pixel grid, the runner renders slightly
 larger and trims the edges evenly.
@@ -268,7 +272,7 @@ its own INT8-ConvRot files in different software.
 | Command | Purpose |
 |---|---|
 | `remix-runner models list` | Show available, deployed and active versions |
-| `remix-runner models deploy minimax-h3-image@int8` | Download, verify, test and activate |
+| `remix-runner models deploy minimax-h3-image@int8` | Download, verify and activate |
 | `remix-runner models deactivate …@int8` | Stop offering it but keep the files |
 | `remix-runner models activate …@int8` | Offer it again |
 | `remix-runner models remove …@int8` | Delete its files, after confirming |
@@ -554,7 +558,7 @@ remix-runner/
 │   ├── config.py         settings and secret storage
 │   ├── client.py         OAuth and API calls
 │   ├── worker.py         session, heartbeat, claim loop
-│   ├── deploy.py         download, verify, test, activate
+│   ├── deploy.py         download, verify, activate
 │   ├── cache.py          reference files by fingerprint
 │   ├── protocol.py       message types
 │   └── models/
@@ -677,7 +681,7 @@ can be replaced later without changing the runners.
 
 | Phase | Work | Done when |
 |---|---|---|
-| **1. Local engine** | Runner project, H3 model folder, MLX backend, model deployment, `run-local` | INT8 is imported and passes its test; one text and one edit image are generated at 2K, with step progress; stopping mid-run frees the GPU |
+| **1. Local engine** | Runner project, H3 model folder, MLX backend, model deployment, `run-local` | INT8 is imported; one text and one edit image are generated at 2K, with step progress; stopping mid-run frees the GPU |
 | **2. Server queue** | OAuth grant, tables, runner API, load balancing, provider type, automatic pause, version check, limits | Two fake runners of one user share that user's queue in tests, the images reach an album, and another user's runner sees none of it; the 500-runner load test passes |
 | **3. Connect them** | `register`, `start`, reconnecting, cancelling | A job started in Remix Studio renders on the Mac and appears in the album |
 | **4. UI and daily use** | Runners page (add, rename, pause, rotate secret, remove), runner status, progress display, all six UI languages, launchd service | A new user can set up a runner from the instructions alone |
@@ -736,7 +740,7 @@ These find mistakes in the code. They cannot show that it runs on a real GPU.
 
 These wait until there is time. Run on a Colab A100 40 GB first, then on each other GPU we want to support:
 
-- The version deploys and passes its test image
+- The version deploys
 - One text image and one edit image are generated at 2K and at 4K
 - Peak GPU memory, peak system memory and time are recorded
 - Progress is reported for each of the six steps, and stopping mid-run frees the GPU

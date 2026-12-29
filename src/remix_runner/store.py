@@ -37,7 +37,6 @@ class StoredFile:
 @dataclass
 class Revision:
     files: list[StoredFile]
-    tested: bool = False
 
     def problem(self) -> str | None:
         """Whether the files are still the ones that were verified. Quick: does not read them."""
@@ -72,7 +71,7 @@ class Store:
                 key: Deployment(
                     active=entry["active"], current=entry["current"],
                     revisions={
-                        name: Revision([StoredFile(**f) for f in rev["files"]], rev["tested"])
+                        name: Revision([StoredFile(**f) for f in rev["files"]])
                         for name, rev in entry["revisions"].items()
                     },
                 )
@@ -167,7 +166,7 @@ class Store:
         for item in version.files:
             if item.sha256 in used:
                 continue
-            for path in (self.blobs / item.sha256, self.blobs / f"{item.sha256}.part"):
+            for path in (self.blobs / item.sha256, *self.blobs.glob(f"{item.sha256}.part*")):
                 with contextlib.suppress(FileNotFoundError):
                     size = path.stat().st_size
                     path.unlink()

@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ..base import Model, load_versions
-from . import common, cuda, manifest, mlx
+from . import cuda, manifest, mlx
 
 BACKENDS = {"mlx": mlx, "cuda": cuda}
 
@@ -27,9 +27,6 @@ class MiniMaxH3Image(Model):
 
     def generate(self, version, files, request, progress, cancel):
         return BACKENDS[version.backend].generate(version, files, request, progress, cancel)
-
-    def test(self, version, files, output, progress, cancel):
-        return common.test(lambda request: self.generate(version, files, request, progress, cancel), output)
 
 
 MODEL = MiniMaxH3Image()

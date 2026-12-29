@@ -1,28 +1,27 @@
-"""Deploy model versions: check, download or import, verify, test, activate."""
+"""Deploy model versions: check, download or import, verify, activate."""
 
 from __future__ import annotations
 
 import contextlib
 import hashlib
 import shutil
-import tempfile
 import threading
-import time
 from collections.abc import Callable
 from pathlib import Path
 
 import httpx
 
+from . import aria
 from .config import SOURCES
 from .errors import Cancelled, DeployError, RunnerError
 from .hardware import detect
 from .logs import event
-from .models.base import Model, ModelFile, Progress, Version
+from .models.base import Model, ModelFile, Version
 from .store import Deployment, Revision, Store, StoredFile
 
 CHUNK = 4 * 1024 * 1024
 TRIES_PER_SOURCE = 3
-# Room left for the test image and the rest of the system.
+# Room left for the rest of the system.
 SPARE_BYTES = 2 * 1024**3
 
 
@@ -36,21 +35,21 @@ class Deployer:
         cancel: threading.Event,
         say: Callable[[str], None] = lambda line: None,
         transfer: Callable[[str, int, int], None] = lambda what, done, total: None,
-        progress: Callable[[Progress], None] = lambda progress: None,
         client: httpx.Client | None = None,
         retry_seconds: float = 2,
+        aria2c: str | None = None,
     ):
         self.store, self.cancel = store, cancel
-        self.say, self.transfer, self.progress = say, transfer, progress
-        self.client, self.retry_seconds = client, retry_seconds
+        self.say, self.transfer = say, transfer
+        self.client, self.retry_seconds, self.aria2c = client, retry_seconds, aria2c
 
     def deploy(self, model: Model, version: Version, source: str = "modelscope") -> None:
-        """Download, verify, test and activate."""
+        """Download, verify and activate."""
         with self.store.deploying():
             self._check_machine(model, version)
             self._check_disk(version)
             files = [self._obtain(item, source) for item in version.files]
-            self._finish(model, version, files)
+            self._finish(version, files)
 
     def import_from(self, model: Model, version: Version, folder: Path, *, move: bool = False) -> None:
         """Use files already on disk, where they are. They are read, never copied or changed.
@@ -78,7 +77,7 @@ class Deployer:
             self.say(f"Verified {len(files)} files")
             if move:
                 files = self._take(version, files)
-            self._finish(model, version, files)
+            self._finish(version, files)
 
     def remove(self, version: Version, revision: str | None = None) -> int:
         """Delete a version, after any job using it ends. Imported files stay. Returns bytes freed."""
@@ -130,7 +129,7 @@ class Deployer:
         for item in version.files:
             if not (self.store.blobs / item.sha256).exists():
                 partial = self.store.blobs / f"{item.sha256}.part"
-                needed += item.bytes - (min(partial.stat().st_size, item.bytes) if partial.exists() else 0)
+                needed += item.bytes - min(aria.bytes_held(partial), item.bytes)
         free = shutil.disk_usage(self.store.blobs).free
         if needed and needed + SPARE_BYTES > free:
             raise DeployError(
@@ -162,9 +161,9 @@ class Deployer:
                     try:
                         self._fetch(client, item.sources[name], partial, item)
                         if self._hash(partial, item) != item.sha256:
-                            partial.unlink()
+                            aria.discard(partial)
                             raise DeployError("the SHA-256 does not match")
-                    except (httpx.HTTPError, DeployError) as error:
+                    except (httpx.HTTPError, OSError, DeployError) as error:
                         last_error = error
                         self.say(f"Problem with {item.path} from {name}: {error or type(error).__name__}")
                         continue
@@ -175,10 +174,22 @@ class Deployer:
 
     def _fetch(self, client: httpx.Client, url: str, partial: Path, item: ModelFile) -> None:
         size = partial.stat().st_size if partial.exists() else 0
-        if size > item.bytes:
-            partial.unlink()
-            size = 0
-        if size == item.bytes:
+        in_pieces = aria.control_file(partial).exists()
+        if size > item.bytes or (in_pieces and not self.aria2c):
+            aria.discard(partial)
+            size, in_pieces = 0, False
+        if size == item.bytes and not in_pieces:
+            return
+        if self.aria2c and (in_pieces or item.bytes >= aria.MIN_BYTES):
+            try:
+                aria.fetch(self.aria2c, url, partial, item.bytes, self.cancel,
+                           lambda done: self.transfer(f"Downloading {item.path}", done, item.bytes))
+            except (OSError, DeployError):
+                if not aria.bytes_held(partial):
+                    # It cannot download anything here, for example without certificates.
+                    aria.discard(partial)
+                    self.aria2c = None
+                raise
             return
         headers = {"Range": f"bytes={size}-"} if size else {}
         with client.stream("GET", url, headers=headers) as response:
@@ -210,27 +221,13 @@ class Deployer:
                 self.transfer(f"Verifying {item.path}", done, item.bytes)
         return digest.hexdigest()
 
-    def _finish(self, model: Model, version: Version, files: list[StoredFile]) -> None:
-        """Test the files, then make them current. Until then the active revision is untouched."""
-        candidate = Revision(files)
+    def _finish(self, version: Version, files: list[StoredFile]) -> None:
+        """Make the files current. Until then the active revision is untouched."""
         with self.store.not_in_use(version):
-            view = self.store.build_view(version, files)
-        # Remembered before the test, so that `models remove` can clean up if the test fails.
+            self.store.build_view(version, files)
         with self.store.edit() as state:
             deployment = state.setdefault(version.key, Deployment())
-            existing = deployment.revisions.get(version.revision)
-            candidate.tested = bool(existing and existing.tested and _same(existing.files, files))
-            deployment.revisions[version.revision] = candidate
-
-        self.say("Generating a small test image")
-        began = time.monotonic()
-        with tempfile.TemporaryDirectory(prefix="remix-runner-test-") as folder:
-            model.test(version, view, Path(folder) / "test.png", self.progress, self.cancel)
-        self.say(f"Test passed in {time.monotonic() - began:.0f} s")
-
-        with self.store.edit() as state:
-            deployment = state[version.key]
-            deployment.revisions[version.revision].tested = True
+            deployment.revisions[version.revision] = Revision(files)
             deployment.current, deployment.active = version.revision, True
         event("model version active", version=version.key, revision=version.revision)
 
@@ -245,8 +242,6 @@ def set_active(store: Store, version: Version, active: bool, revision: str | Non
             found = deployment.revisions.get(chosen)
             if found is None:
                 raise RunnerError(f"{version.key} has no revision {chosen}")
-            if not found.tested:
-                raise RunnerError(f"{version.key} has not passed its test. Deploy or import it again")
             if problem := found.problem():
                 raise RunnerError(problem)
             deployment.current = chosen
@@ -256,7 +251,3 @@ def set_active(store: Store, version: Version, active: bool, revision: str | Non
 
 def _stored(item: ModelFile, path: Path, mtime_ns: int, *, imported: bool) -> StoredFile:
     return StoredFile(item.path, str(path), item.sha256, item.bytes, mtime_ns, imported)
-
-
-def _same(old: list[StoredFile], new: list[StoredFile]) -> bool:
-    return {(f.path, f.sha256) for f in old} == {(f.path, f.sha256) for f in new}

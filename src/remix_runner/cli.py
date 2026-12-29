@@ -17,7 +17,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import __version__, credentials, service
+from . import __version__, aria, credentials, service
 from .cache import InputCache
 from .client import Client, server_address
 from .config import SOURCES, Settings, data_dir, load_settings
@@ -53,8 +53,6 @@ def cmd_models_list(args, settings, store, cancel) -> None:
         deployment = state.get(version.key)
         if deployment is None:
             status = "available"
-        elif deployment.current is None:
-            status = "not tested"
         else:
             status = "active" if deployment.active else "deployed"
             if deployment.active and (problem := deployment.revisions[deployment.current].problem()):
@@ -68,12 +66,17 @@ def cmd_models_list(args, settings, store, cancel) -> None:
 
 def _deployer(store: Store, cancel: threading.Event) -> Deployer:
     console = Console()
-    return Deployer(store, cancel=cancel, say=console.say, transfer=console.transfer, progress=console.progress)
+    return Deployer(store, cancel=cancel, say=console.say, transfer=console.transfer)
 
 
 def cmd_models_deploy(args, settings, store, cancel) -> None:
     model, version = find_version(args.version)
-    _deployer(store, cancel).deploy(model, version, args.source or settings.download_source)
+    deployer = _deployer(store, cancel)
+    if args.downloader == "aria2c":
+        deployer.aria2c = aria.find()
+        if not deployer.aria2c:
+            raise RunnerError("aria2c is not installed. Install aria2, for example with brew or apt")
+    deployer.deploy(model, version, args.source or settings.download_source)
     print(f"{version.key} is active")
 
 
@@ -284,8 +287,10 @@ def build_parser() -> argparse.ArgumentParser:
         command.set_defaults(run=run)
         return command
 
-    deploy = action("deploy", cmd_models_deploy, "download, verify, test and activate")
+    deploy = action("deploy", cmd_models_deploy, "download, verify and activate")
     deploy.add_argument("--source", choices=SOURCES, help="where to download from first")
+    deploy.add_argument("--downloader", choices=("builtin", "aria2c"), default="builtin",
+                        help="aria2c uses 16 connections per file and must be installed (default: builtin)")
     importing = action("import", cmd_models_import, "use files already on disk, without copying them")
     importing.add_argument("--from", dest="folder", type=Path, required=True, metavar="FOLDER")
     importing.add_argument("--move", action="store_true", help="move the files into the runner's own space")

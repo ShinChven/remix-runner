@@ -67,7 +67,7 @@ def test_unsuitable_machine_stops_before_any_download(monkeypatch, store):
     monkeypatch.setattr("remix_runner.deploy.httpx", None)  # Any request would fail loudly.
     import threading
     with pytest.raises(RunnerError, match="compute capability"):
-        Deployer(store, progress=lambda *a: None, cancel=threading.Event()).deploy(MODEL, CUDA)
+        Deployer(store, cancel=threading.Event()).deploy(MODEL, CUDA)
 
 
 def test_nvidia_smi_is_read(monkeypatch, tmp_path):
