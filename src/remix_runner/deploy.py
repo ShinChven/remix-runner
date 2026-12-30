@@ -46,8 +46,7 @@ class Deployer:
     def deploy(self, model: Model, version: Version, source: str = "modelscope") -> None:
         """Download, verify and activate."""
         with self.store.deploying():
-            self._check_machine(model, version)
-            self._check_disk(version)
+            self.check(model, version)
             files = [self._obtain(item, source) for item in version.files]
             self._finish(version, files)
 
@@ -101,6 +100,11 @@ class Deployer:
             freed = self.store.delete_unused(version)
         event("model version removed", version=version.key, bytes_freed=freed)
         return freed
+
+    def check(self, model: Model, version: Version) -> None:
+        """Whether the version can run here and fits on the disk."""
+        self._check_machine(model, version)
+        self._check_disk(version)
 
     # Steps
 

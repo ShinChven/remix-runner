@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import threading
@@ -38,6 +39,10 @@ class FakeServer:
         self.storage = "ok"  # ok, expired, unsafe, damaged-once
         self.heartbeat_seconds = 5
         self.notice = None
+        self.answers: list[str] = []  # What the runner is told each time it asks to be authorized.
+        self.authorizations: list[dict] = []
+        self.authorize_seconds = 600
+        self.ends_at = 0
 
         owner = self
 
@@ -106,10 +111,26 @@ class FakeServer:
             pass
 
     def route(self, request, path, query, body):
+        if path == "/authorize/device":
+            self.authorizations.append({key: values[0] for key, values in parse_qs(body.decode()).items()})
+            return 200, {"device_code": "device-1", "expires_in": self.authorize_seconds, "interval": 0,
+                         "verification_uri_complete": "http://internal:3000/authorize/runner?request=abc"}
         if path == "/token":
             form = parse_qs(body.decode())
+            if form["grant_type"] == ["urn:ietf:params:oauth:grant-type:device_code"]:
+                assert form["device_code"] == ["device-1"] and form["client_id"] == ["remix-runner"]
+                digest = hashlib.sha256(form["code_verifier"][0].encode()).digest()
+                challenge = base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
+                assert challenge == self.authorizations[-1]["code_challenge"]
+                answer = self.answers.pop(0) if self.answers else "authorization_pending"
+                if answer == "busy":
+                    return 503, {}
+                if answer != "approved":
+                    return 400, {"error": answer, "error_description": f"Said {answer}"}
+                return 200, {"access_token": "first", "expires_in": 3600, "client_id": "runner_1",
+                             "client_secret": SECRET, "client_secret_expires_at": self.ends_at}
             if form.get("client_secret") != [SECRET]:
-                return 401, {"error": "invalid_client"}
+                return 401, {"error": "invalid_client", "error_description": "This runner's access has expired"}
             self.token_number += 1
             self.valid_token = f"token-{self.token_number}"
             return 200, {"access_token": self.valid_token, "expires_in": 3600}

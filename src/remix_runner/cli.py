@@ -18,8 +18,9 @@ from datetime import datetime
 from pathlib import Path
 
 from . import __version__, aria, credentials, service
+from .authorize import authorize, machine_name
 from .cache import InputCache
-from .client import Client, server_address
+from .client import Client, Offline, Refused, server_address
 from .config import SOURCES, Settings, data_dir, load_settings
 from .console import Console
 from .deploy import Deployer, set_active
@@ -115,32 +116,73 @@ def _cache(settings: Settings) -> InputCache:
     return InputCache(data_dir() / "inputs", int(settings.cache_gb * 1e9))
 
 
-def cmd_register(args, settings, store, cancel) -> None:
-    def ask(value: str | None, question: str, read=input) -> str:
-        if value:
-            return value.strip()
-        if not sys.stdin.isatty():
-            raise RunnerError(f"{question} is missing. Set it in the environment or run this in a terminal")
-        return read(f"{question}: ").strip()
+def _ask(value: str | None, question: str, read=input) -> str:
+    if value:
+        return value.strip()
+    if not sys.stdin.isatty():
+        raise RunnerError(f"{question} is missing. Give it on the command line or run this in a terminal")
+    return read(f"{question}: ").strip()
 
-    print("In Remix Studio, open Connected apps > Runners and add a runner. Then copy its details here.")
-    server = server_address(ask(args.server, "Server address"))
-    client_id = ask(args.client_id, "Client ID")
-    secret = ask(os.environ.get(credentials.CLIENT_SECRET), "Client secret (not shown)", getpass.getpass)
-    client = Client(server, client_id, secret)
+
+def _register(server: str | None, client_id: str | None, name: str | None, cancel, say) -> credentials.Credential:
+    """Through a link the user authorizes, or with a client ID and secret they already have."""
+    server = server_address(_ask(server, "Remix Studio address"))
+    if client_id:
+        secret = _ask(os.environ.get(credentials.CLIENT_SECRET), "Client secret (not shown)", getpass.getpass)
+        credential = credentials.Credential(server, client_id, secret)
+        _sign_in(credential)
+    else:
+        credential = authorize(server, name or machine_name(), cancel, say)
+    credentials.save(credential)
+    event("registered", server=server)
+    say(f"Connected to {server}. The secret is saved in {credentials.place()}")
+    return credential
+
+
+def _sign_in(credential: credentials.Credential) -> None:
+    client = Client(credential.server, credential.client_id, credential.client_secret)
     try:
         client.sign_in()
     finally:
         client.close()
-    credential = credentials.Credential(server, client_id, secret)
-    if credentials.has_keychain():
-        credentials.save(credential)
-        print("Signed in. The secret is saved in the Keychain")
-    else:
-        print(f"Signed in. This system has no Keychain, so set {credentials.SERVER}, {credentials.CLIENT_ID} and "
-              f"{credentials.CLIENT_SECRET} before each start")
-    event("registered", server=server)
+
+
+def cmd_register(args, settings, store, cancel) -> None:
+    _register(args.server or settings.server, args.client_id, args.name, cancel, Console().say)
     print("Go online with: remix-runner start")
+
+
+def _credential(args, settings: Settings, cancel, say) -> credentials.Credential:
+    """The saved one, if the server still takes it. Otherwise the user authorizes this runner through a link."""
+    try:
+        credential = credentials.load()
+        if not args.server or server_address(args.server) == credential.server:
+            with contextlib.suppress(Offline):  # The worker keeps trying.
+                _sign_in(credential)
+            return credential
+    except (credentials.NotRegistered, Refused):
+        # A credential from the environment would hide the new one, and nobody watches the service.
+        if os.environ.get(credentials.CLIENT_ID) or os.environ.get(service.MARK):
+            raise
+    return _register(args.server or settings.server, None, args.name, cancel, say)
+
+
+class _Download:
+    """Gets a model while the runner waits to be authorized, or is online already."""
+
+    def __init__(self, work, failed):
+        self.error: RunnerError | None = None
+        threading.Thread(target=self._run, args=(work, failed), name="download", daemon=True).start()
+
+    def _run(self, work, failed) -> None:
+        try:
+            work()
+        except Cancelled:
+            pass
+        except Exception as error:
+            self.error = error if isinstance(error, RunnerError) else \
+                RunnerError(f"Unexpected error: {type(error).__name__}: {error}")
+            failed()
 
 
 @contextlib.contextmanager
@@ -156,27 +198,60 @@ def _only_one():
 
 def cmd_start(args, settings, store, cancel) -> None:
     with _only_one():
-        credential = credentials.load()
-        cache = _cache(settings)
-        cache.prepare(credential.owner)
         console = Console()
-        client = Client(credential.server, credential.client_id, credential.client_secret)
-        worker = Worker(client, cache, store, settings, credentials.installation_id(), console)
+        worker: Worker | None = None
 
-        def interrupted(signum, frame):
-            if worker.stopping.is_set():
+        def give_up():
+            cancel.set()
+            if worker:
                 worker.stop_now()
-            else:
-                worker.stop()
-                if worker.current:
-                    console.say("Finishing the current job first. Press Ctrl-C again to return it to the queue")
 
-        signal.signal(signal.SIGINT, interrupted)
-        signal.signal(signal.SIGTERM, lambda signum, frame: worker.stop_now())
+        download = _start_download(args, settings, store, cancel, console, give_up) if args.deploy else None
         try:
-            worker.run()
-        finally:
-            client.close()
+            credential = _credential(args, settings, cancel, console.say)
+            cache = _cache(settings)
+            cache.prepare(credential.owner)
+            client = Client(credential.server, credential.client_id, credential.client_secret)
+            worker = Worker(client, cache, store, settings, credentials.installation_id(), console)
+
+            def interrupted(signum, frame):
+                cancel.set()  # Ends the download.
+                if worker.stopping.is_set():
+                    worker.stop_now()
+                else:
+                    worker.stop()
+                    if worker.current:
+                        console.say("Finishing the current job first. Press Ctrl-C again to return it to the queue")
+
+            signal.signal(signal.SIGINT, interrupted)
+            signal.signal(signal.SIGTERM, lambda signum, frame: give_up())
+            try:
+                if cancel.is_set():
+                    raise Cancelled
+                worker.run(models_coming=download is not None)
+            finally:
+                client.close()
+        except Cancelled:
+            if not download or not download.error:
+                raise
+        if download and download.error:
+            raise download.error
+
+
+def _start_download(args, settings, store, cancel, console, failed) -> _Download | None:
+    model, version = find_version(args.deploy)
+    deployment = store.read().get(version.key)
+    if deployment and deployment.active and deployment.current == version.revision \
+            and not deployment.revisions[version.revision].problem():
+        return None
+    deployer = Deployer(store, cancel=cancel, say=console.say, transfer=console.transfer)
+    deployer.check(model, version)  # Before anyone authorizes a machine that cannot run it.
+
+    def work():
+        deployer.deploy(model, version, args.source or settings.download_source)
+        console.say(f"{version.key} is ready")
+
+    return _Download(work, failed)
 
 
 def cmd_cache_clear(args, settings, store, cancel) -> None:
@@ -221,12 +296,8 @@ def cmd_doctor(args, settings, store, cancel) -> int:
     try:
         credential = credentials.load()
         print(f"Server    {credential.server}")
-        client = Client(credential.server, credential.client_id, credential.client_secret)
-        try:
-            client.sign_in()
-            print("  Signed in")
-        finally:
-            client.close()
+        _sign_in(credential)
+        print("  Signed in")
     except RunnerError as error:
         problems.append(str(error))
         print(f"  {error}")
@@ -302,11 +373,20 @@ def build_parser() -> argparse.ArgumentParser:
 
     commands.add_parser("doctor", help="check hardware, disk, model files and connection").set_defaults(run=cmd_doctor)
 
-    register = commands.add_parser("register", help="connect this runner to Remix Studio")
+    register = commands.add_parser("register", help="connect this runner to Remix Studio, through a link you authorize")
     register.add_argument("--server", default=os.environ.get(credentials.SERVER), help="for example https://studio.example.com")
-    register.add_argument("--client-id", default=os.environ.get(credentials.CLIENT_ID))
+    register.add_argument("--name", help="what to call it in Remix Studio (default: this computer's name)")
+    register.add_argument("--client-id", default=os.environ.get(credentials.CLIENT_ID),
+                          help="use this client ID and its secret instead of a link")
     register.set_defaults(run=cmd_register)
-    commands.add_parser("start", help="go online and work until stopped").set_defaults(run=cmd_start)
+    start = commands.add_parser("start", help="go online and work until stopped")
+    start.add_argument("--server", default=os.environ.get(credentials.SERVER),
+                       help="where to connect, if this runner is not connected yet")
+    start.add_argument("--name", help="what to call it in Remix Studio, if it is new")
+    start.add_argument("--deploy", metavar="VERSION",
+                       help=f"download this model meanwhile, for example {DEFAULT_MODEL}")
+    start.add_argument("--source", choices=SOURCES, help="where to download it from first")
+    start.set_defaults(run=cmd_start)
     cache = commands.add_parser("cache", help="reference files kept for the next job")
     cache.add_subparsers(required=True, metavar="action").add_parser(
         "clear", help="delete them").set_defaults(run=cmd_cache_clear)
