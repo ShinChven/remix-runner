@@ -1,7 +1,8 @@
 # Memory for videos
 
 The table was made for `minimax-h3-video@flash-int8`. The start and end frame version, `flash-frames-int8`,
-has not been measured at each size.
+has not been measured at each size. None of this page applies to `ltx-2.5-video`: mlx-serve does not check the memory
+for its clips, and they have not been measured.
 
 ## What decides how long a video can be
 
