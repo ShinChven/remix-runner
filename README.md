@@ -11,7 +11,16 @@ The computer only makes outgoing connections, so nothing needs to be opened to t
 | `minimax-h3-video@flash-int8` | Mac with Apple Silicon | Shared | 48 GB | 37.4 GB | Experimental, see [Make videos](#make-videos-on-a-mac) |
 | `minimax-h3-video@flash-frames-int8` | Mac with Apple Silicon | Shared | 48 GB | 36.4 GB | Experimental, start and end frame, see [Start and end frames](#start-and-end-frames) |
 | `minimax-h3-image@int8-cuda` | Linux with an NVIDIA GPU | 24 GB | 30 GB | 47.5 GB | Experimental, only a small image made on Colab so far |
-| `minimax-h3-video@…-cuda` | Linux with an NVIDIA GPU | 8 to 24 GB | 24 to 56 GB | 30.5 to 81.2 GB | Experimental, never run, see [Make videos on NVIDIA](#make-videos-on-nvidia) |
+| `minimax-h3-video@nf4-cuda` | Linux with an NVIDIA GPU | 8 GB or more | 24 GB | 30.5 GB | Experimental, never run, see [Make videos on NVIDIA](#make-videos-on-nvidia) |
+| `minimax-h3-video@frames-nf4-cuda` | Linux with an NVIDIA GPU | 8 GB or more | 24 GB | 30.5 GB | Experimental, never run, see [Make videos on NVIDIA](#make-videos-on-nvidia) |
+| `minimax-h3-video@fp8-cuda` | Linux with an NVIDIA GPU | 12 GB or more | 40 GB | 61.9 GB | Experimental, never run, see [Make videos on NVIDIA](#make-videos-on-nvidia) |
+| `minimax-h3-video@frames-fp8-cuda` | Linux with an NVIDIA GPU | 12 GB or more | 40 GB | 61.9 GB | Experimental, never run, see [Make videos on NVIDIA](#make-videos-on-nvidia) |
+| `minimax-h3-video@int8-cuda` | Linux with an NVIDIA GPU | 12 GB or more | 40 GB | 61.9 GB | Experimental, never run, see [Make videos on NVIDIA](#make-videos-on-nvidia) |
+| `minimax-h3-video@frames-int8-cuda` | Linux with an NVIDIA GPU | 12 GB or more | 40 GB | 61.9 GB | Experimental, never run, see [Make videos on NVIDIA](#make-videos-on-nvidia) |
+| `minimax-h3-video@int8-full-cuda` | Linux with an NVIDIA GPU | 16 GB or more | 48 GB | 75.0 GB | Experimental, never run, see [Make videos on NVIDIA](#make-videos-on-nvidia) |
+| `minimax-h3-video@frames-int8-full-cuda` | Linux with an NVIDIA GPU | 16 GB or more | 48 GB | 75.0 GB | Experimental, never run, see [Make videos on NVIDIA](#make-videos-on-nvidia) |
+| `minimax-h3-video@bf16-cuda` | Linux with an NVIDIA GPU | 24 GB or more | 56 GB | 81.2 GB | Experimental, never run, see [Make videos on NVIDIA](#make-videos-on-nvidia) |
+| `minimax-h3-video@frames-bf16-cuda` | Linux with an NVIDIA GPU | 24 GB or more | 56 GB | 81.2 GB | Experimental, never run, see [Make videos on NVIDIA](#make-videos-on-nvidia) |
 
 ## Set up on a Mac
 
@@ -119,40 +128,113 @@ On an M1 Max with 64 GB, a 5-second 640x352 clip with 4 steps took 5 min 10 s an
 library without one, so expect problems, and treat every memory figure below as an estimate. They make clips
 of 1 to 15 seconds with sound on Linux (WSL2 is untested; Windows itself is not supported).
 
-Every precision comes in two versions: `<name>-cuda` takes up to 9 reference images, and `frames-<name>-cuda`
-takes a start frame, an end frame or both. Both also work from a prompt alone.
-
-| Name | GPU memory | Compute capability | System RAM, at least | System RAM, recommended | Download |
-|---|---|---|---|---|---|
-| `nf4` | 8 GB or more | 7.5 | 24 GB | 36 GB | 30.5 GB |
-| `fp8` | 12 GB or more | 7.5 | 40 GB | 64 GB | 61.9 GB |
-| `int8` | 12 GB or more | 8.0 | 40 GB | 64 GB | 61.9 GB |
-| `int8-full` | 16 GB or more | 8.0 | 48 GB | 80 GB | 75.0 GB |
-| `bf16` | 24 GB or more | 7.5 | 56 GB | 96 GB | 81.2 GB |
-
-With less than the recommended RAM, the text encoder is read from disk for every job, which is slower.
-`nf4` is the smallest and loses the most quality. `bf16` keeps the video model unpacked, with an INT8 text
-encoder. `int8-full` is the unpruned model. Installing both versions of one name takes less than twice the
-download, because they share files. Leave a few GB of disk free beside the download.
-
-Which to try first:
-
-| Your GPU | Try |
-|---|---|
-| RTX 3060 Ti, 3070, 4060 (8 GB) | `nf4` |
-| RTX 3080, 2080 Ti (10 or 11 GB) | `nf4` |
-| RTX 3060 12 GB, 4070, 5070 | `int8`, or `nf4` if it runs out of memory |
-| Tesla T4, RTX 2000 series with 16 GB | `nf4` or `fp8` |
-| RTX 4060 Ti 16 GB, 4080, 5070 Ti, 5080 | `int8` |
-| RTX 3090, 4090, L4 (24 GB) | `int8`, then `int8-full` |
-| RTX 5090, A100, L40, H100, RTX PRO 6000 | `int8-full` or `bf16` |
-
-GTX cards and V100 are too old for the PyTorch build used here.
+Install once:
 
 ```bash
 uv sync --extra cuda --no-dev
+```
+
+Then copy the command for the model you want. Models with `frames-` in the name take a start frame, an end
+frame or both. The others take up to 9 reference images. All of them also work from a prompt alone.
+
+### nf4
+
+GPU memory 8 GB or more, compute capability 7.5. System RAM at least 24 GB, 36 GB recommended. Download 30.5 GB.
+
+Reference images:
+
+```bash
+uv run --no-sync remix-runner models deploy minimax-h3-video@nf4-cuda
+```
+
+Start and end frames:
+
+```bash
+uv run --no-sync remix-runner models deploy minimax-h3-video@frames-nf4-cuda
+```
+
+### fp8
+
+GPU memory 12 GB or more, compute capability 7.5. System RAM at least 40 GB, 64 GB recommended. Download 61.9 GB.
+
+Reference images:
+
+```bash
+uv run --no-sync remix-runner models deploy minimax-h3-video@fp8-cuda
+```
+
+Start and end frames:
+
+```bash
+uv run --no-sync remix-runner models deploy minimax-h3-video@frames-fp8-cuda
+```
+
+### int8
+
+GPU memory 12 GB or more, compute capability 8.0. System RAM at least 40 GB, 64 GB recommended. Download 61.9 GB.
+
+Reference images:
+
+```bash
+uv run --no-sync remix-runner models deploy minimax-h3-video@int8-cuda
+```
+
+Start and end frames:
+
+```bash
 uv run --no-sync remix-runner models deploy minimax-h3-video@frames-int8-cuda
 ```
+
+### int8-full
+
+GPU memory 16 GB or more, compute capability 8.0. System RAM at least 48 GB, 80 GB recommended. Download 75.0 GB.
+
+Reference images:
+
+```bash
+uv run --no-sync remix-runner models deploy minimax-h3-video@int8-full-cuda
+```
+
+Start and end frames:
+
+```bash
+uv run --no-sync remix-runner models deploy minimax-h3-video@frames-int8-full-cuda
+```
+
+### bf16
+
+GPU memory 24 GB or more, compute capability 7.5. System RAM at least 56 GB, 96 GB recommended. Download 81.2 GB.
+
+Reference images:
+
+```bash
+uv run --no-sync remix-runner models deploy minimax-h3-video@bf16-cuda
+```
+
+Start and end frames:
+
+```bash
+uv run --no-sync remix-runner models deploy minimax-h3-video@frames-bf16-cuda
+```
+
+With less than the recommended RAM, the text encoder is read from disk for every job, which is slower.
+`nf4` is the smallest and loses the most quality. `bf16` keeps the video model unpacked, with an INT8 text
+encoder. `int8-full` is the unpruned model. Installing both kinds of one precision takes less than twice the
+download, because they share files. Leave a few GB of disk free beside the download.
+
+Which to try first. The table names the reference image models; the start and end frame commands are above.
+
+| Your GPU | Try |
+|---|---|
+| RTX 3060 Ti, 3070, 4060 (8 GB) | `minimax-h3-video@nf4-cuda` |
+| RTX 3080, 2080 Ti (10 or 11 GB) | `minimax-h3-video@nf4-cuda` |
+| RTX 3060 12 GB, 4070, 5070 | `minimax-h3-video@int8-cuda`, or `minimax-h3-video@nf4-cuda` if it runs out of memory |
+| Tesla T4, RTX 2000 series with 16 GB | `minimax-h3-video@nf4-cuda` or `minimax-h3-video@fp8-cuda` |
+| RTX 4060 Ti 16 GB, 4080, 5070 Ti, 5080 | `minimax-h3-video@int8-cuda` |
+| RTX 3090, 4090, L4 (24 GB) | `minimax-h3-video@int8-cuda`, then `minimax-h3-video@int8-full-cuda` |
+| RTX 5090, A100, L40, H100, RTX PRO 6000 | `minimax-h3-video@int8-full-cuda` or `minimax-h3-video@bf16-cuda` |
+
+GTX cards and V100 are too old for the PyTorch build used here.
 
 A card or machine that is too small is refused before anything is downloaded. The versions use the Turbo
 LoRAs from [lightx2v](https://huggingface.co/lightx2v/Minimax-h3-Turbo), in 8 steps by default or 4 with
