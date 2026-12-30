@@ -70,6 +70,8 @@ class GenerateRequest:
     stall_seconds: float = 1800
     # Length of a video. None for an image.
     duration: int | None = None
+    # Steps to render in. None for the model's own choice.
+    steps: int | None = None
 
 
 @dataclass(frozen=True)

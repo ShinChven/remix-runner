@@ -12,16 +12,14 @@ from pathlib import Path
 
 from PIL import Image
 
-from ...errors import GenerationFailed, ModelNotReady
+from ...errors import GenerationFailed, InvalidRequest, ModelNotReady
 from ...logs import event
 from ...protocol import Hardware, Stage
 from ..base import GenerateRequest, GenerateResult, Progress, ProgressCallback, Version
 from ..minimax_h3_image.common import check_inputs
 from ..stages import keep_awake, run_stage, work_folder
-from .manifest import DURATIONS, FPS, MAX_REFERENCES, frames_to_render
+from .manifest import DURATIONS, FPS, MAX_REFERENCES, STEPS, check_clip, frames_to_render
 
-# The model makes a clip in 4, 6 or 8 steps.
-STEPS = 4
 # The service does not have Homebrew on its PATH.
 FFMPEG_FOLDERS = ("/opt/homebrew/bin", "/usr/local/bin")
 
@@ -30,8 +28,6 @@ def check_machine(version: Version, hardware: Hardware) -> list[str]:
     if hardware.platform != version.platform:
         return [f"It needs {version.platform}, but this machine is {hardware.platform}"]
     problems = []
-    if hardware.memory_gb < version.min_memory_gb:
-        problems.append(f"It needs {version.min_memory_gb} GB of memory, but this machine has {hardware.memory_gb} GB")
     if not find_ffmpeg():
         problems.append("ffmpeg is not installed. Run: brew install ffmpeg")
     return problems
@@ -47,6 +43,12 @@ def stage_environment(work: Path) -> dict[str, str]:
     return {**env, "HOME": str(work)}
 
 
+def stall_seconds(request: GenerateRequest, duration: int) -> float:
+    """The engine only reports whole steps. A step of a large clip can take an hour."""
+    size = request.width * request.height * frames_to_render(duration) / (640 * 352 * 124)
+    return request.stall_seconds * max(1.0, size)
+
+
 def generate(
     version: Version, files: Path, request: GenerateRequest, progress: ProgressCallback, cancel: threading.Event
 ) -> GenerateResult:
@@ -54,7 +56,10 @@ def generate(
     if not ffmpeg:
         raise ModelNotReady("ffmpeg is not installed. Run: brew install ffmpeg")
     check_inputs(request, MAX_REFERENCES)
-    duration = request.duration or DURATIONS[0]
+    duration, steps = request.duration or DURATIONS[0], request.steps or STEPS[0]
+    if steps not in STEPS:
+        raise InvalidRequest(f"The model makes a clip in {', '.join(map(str, sorted(STEPS)))} steps, not {steps}")
+    check_clip(request.width, request.height, duration)
     engine = next(item.path for item in version.files if item.path.startswith("engine/"))
     seconds: dict[Stage, float] = {}
     current: Stage | None = None
@@ -82,14 +87,14 @@ def generate(
             "engine": str(files / engine), "model": str(files), "ffmpeg": ffmpeg, "fps": FPS, "duration": duration,
             "body": {
                 "prompt": request.prompt, "width": request.width, "height": request.height, "seed": request.seed,
-                "num_frames": frames_to_render(duration), "steps": STEPS, "stream": True,
+                "num_frames": frames_to_render(duration), "steps": steps, "stream": True,
             },
             "references": [str(_as_png(path, work / f"reference-{number}.png"))
                            for number, path in enumerate(request.references, 1)],
         }))
         run_stage(
             [sys.executable, "-P", "-m", f"{__package__}.stage", str(work)],
-            name="video", env=stage_environment(work), cancel=cancel, stall_seconds=request.stall_seconds,
+            name="video", env=stage_environment(work), cancel=cancel, stall_seconds=stall_seconds(request, duration),
             on_message=on_message, redact=(request.prompt,),
         )
         enter(None)

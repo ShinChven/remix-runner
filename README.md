@@ -56,8 +56,8 @@ In a project, choose the provider **Remix Runner** and its model, then generate 
 
 ## Make videos on a Mac
 
-**This is experimental.** It makes clips of 3 to 10 seconds with sound, from a prompt and up to 9 reference
-images. It needs 48 GB of memory and [ffmpeg](https://ffmpeg.org/):
+**This is experimental.** It makes clips of 1 to 15 seconds with sound, from a prompt and up to 9 reference
+images. It needs [ffmpeg](https://ffmpeg.org/):
 
 ```bash
 brew install ffmpeg
@@ -71,8 +71,22 @@ Then restart the runner, and choose the model in a **video** project in Remix St
 images in order, as `<Picture 1>`, `<Picture 2>` and so on. Describe the sound at the end of the prompt, for
 example `overall_soundscape: steady rain, distant traffic.`
 
-On an M1 Max with 64 GB, a 5-second clip at 360p with one reference image took 7 min 28 s and 22 GB of memory.
-Longer clips and 480p take much longer.
+The runner offers everything the model and mlx-serve support, whatever your computer is. The model is made for
+768p, the default. mlx-serve returns at most 768 MB of uncompressed video, which limits the length of large clips:
+
+| Resolution | 16:9 size | Longest clip |
+|---|---|---|
+| 360p, 480p, 540p | 640x352, 832x480, 960x544 | 15 seconds |
+| 720p | 1280x704 | 12 seconds |
+| 768p | 1344x768 | 10 seconds |
+| 1080p | 1920x1088 | 5 seconds |
+| 1440p | 2560x1440 | 2 seconds |
+
+Time grows faster than the size. On an M1 Max with 64 GB, 5 seconds took 7 min 28 s at 640x352 with 4 steps, and
+18 min 56 s at 768x448 with 6 steps. At 768p with 6 steps, 1 second took 12 min 29 s. A large clip can take hours.
+
+mlx-serve also refuses a clip that does not fit in the memory that is free. [Memory for videos](docs/video-memory.md)
+lists what each size needs, and how to make room.
 
 The model is [HyperFlow H3 Flash](https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-REF2VA-MLX-Serve-8bit),
 a faster version of MiniMax H3. It runs in [mlx-serve](https://github.com/ddalcu/mlx-serve), which is downloaded
@@ -184,7 +198,8 @@ remix-runner run-local --image cup.png --prompt "Make the cup in <Picture 1> gre
 `--quality` is `2K` (default), `4K`, or `0.5K` for a quick test. `--aspect-ratio` is 1:1, 5:4, 4:5,
 4:3, 3:4, 3:2, 2:3, 16:9, 9:16, 2:1, 1:2, 21:9, 9:21, 3:1 or 1:3.
 
-To make a video, name the model. `--quality` is then `360p` (default) or `480p`:
+To make a video, name the model. `--quality` is then `768p` (default), or `360p` to `1440p`. `--steps` is 6
+(default), 4 for speed or 8 for quality:
 
 ```bash
 remix-runner run-local --model minimax-h3-video@flash-int8 --prompt "A red boat drifts on a pond" --aspect-ratio 16:9 --duration 5

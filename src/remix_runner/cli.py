@@ -334,6 +334,7 @@ def cmd_run_local(args, settings, store, cancel) -> None:
         request = GenerateRequest(
             prompt=prompt, width=width, height=height, seed=seed, output=output,
             references=tuple(args.image), stall_seconds=settings.stall_minutes * 60, duration=duration,
+            steps=args.steps,
         )
         result = model.generate(version, files, request, console.progress, cancel)
     total = time.monotonic() - began
@@ -410,8 +411,9 @@ def build_parser() -> argparse.ArgumentParser:
                        help="a reference image; repeat for <Picture 2>, <Picture 3>, ...")
     local.add_argument("--aspect-ratio", default="1:1", help="default 1:1")
     local.add_argument("--quality", help="images: 2K (default), 4K, or 0.5K for a quick test; "
-                                         "videos: 360p (default) or 480p")
+                                         "videos: 768p (default), or 360p to 1440p")
     local.add_argument("--duration", type=int, help="seconds of video")
+    local.add_argument("--steps", type=int, help="videos: 6 (default), 4 for speed or 8 for quality")
     local.add_argument("--seed", type=_seed, help="default: random")
     local.add_argument("--output", type=Path, help="default: a new file in outputs/")
     local.set_defaults(run=cmd_run_local)

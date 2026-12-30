@@ -17,7 +17,9 @@ from remix_runner.models.minimax_h3_video import mlx
 from remix_runner.models.minimax_h3_video.manifest import (
     ASPECT_RATIOS,
     DURATIONS,
+    MAX_CLIP_BYTES,
     RESOLUTIONS,
+    STEPS,
     frames_to_render,
     output_size,
 )
@@ -85,6 +87,11 @@ def request(tmp_path, prompt="A cup", size=(64, 32), duration=3, references=()):
     return GenerateRequest(prompt, *size, 7, tmp_path / "out.mp4", tuple(references), duration=duration)
 
 
+def engine_option(files, name):
+    args = json.loads((files / "engine.json").read_text())["args"]
+    return args[args.index(name) + 1]
+
+
 def is_running(pid):
     try:
         os.kill(pid, 0)
@@ -101,7 +108,9 @@ def test_sizes_and_lengths():
             assert width % 32 == height % 32 == 0
             assert width / height == pytest.approx(across / down, rel=0.05)
     assert output_size("9:16", "480p") == (480, 832)
-    for bad in (("2:1", "480p"), ("1:1", "2K")):
+    assert output_size("16:9", RESOLUTIONS[0]) == (1344, 768)  # What the model is made for.
+    assert output_size("16:9", "1080p") == (1920, 1088) and output_size("16:9", "1440p") == (2560, 1440)
+    for bad in (("7:1", "480p"), ("1:1", "4K")):
         with pytest.raises(InvalidRequest):
             output_size(*bad)
     assert frames_to_render(5) == 124
@@ -121,7 +130,7 @@ def test_what_the_machine_needs(monkeypatch):
     mac = Hardware(platform="macos-arm64", device="Apple M1 Max", memory_gb=64)
     monkeypatch.setattr(mlx, "find_ffmpeg", lambda: "/usr/bin/ffmpeg")
     assert MODEL.check_machine(FLASH, mac) == []
-    assert "memory" in MODEL.check_machine(FLASH, mac.model_copy(update={"memory_gb": 16}))[0]
+    assert MODEL.check_machine(FLASH, mac.model_copy(update={"memory_gb": 16})) == []  # The owner decides.
     assert "macos-arm64" in MODEL.check_machine(FLASH, mac.model_copy(update={"platform": "linux-x86_64"}))[0]
     monkeypatch.setattr(mlx, "find_ffmpeg", lambda: None)
     assert "brew install ffmpeg" in MODEL.check_machine(FLASH, mac)[0]
@@ -136,11 +145,12 @@ def test_a_clip_with_sound_is_saved_at_the_length_asked_for(files, tmp_path, can
     result = mlx.generate(FLASH, files, asked, seen.append, cancel)
 
     assert [(p.stage, p.step, p.total) for p in seen] == [
-        ("text", None, None), *(("denoise", step, mlx.STEPS) for step in range(mlx.STEPS + 1)), ("decode", None, None),
+        ("text", None, None), *(("denoise", step, STEPS[0]) for step in range(STEPS[0] + 1)), ("decode", None, None),
     ]
     assert list(result.stage_seconds) == ["text", "denoise", "decode"]
 
     sent = json.loads((files / "asked.json").read_text())
+    assert engine_option(files, "--timeout") == "0"  # One step of a large clip takes longer than its default.
     assert sent["num_frames"] == 73 and sent["seed"] == 7 and len(sent["ref_images"]) == 1
     assert sent["ref_images"][0].startswith("iVBOR")  # A PNG: the engine cannot read WebP.
     engine = json.loads((files / "engine.json").read_text())
@@ -190,6 +200,20 @@ def test_bad_requests(tmp_path, monkeypatch):
     picture = tmp_path / "ok.png"
     Image.new("RGB", (64, 64)).save(picture)
     for bad in (request(tmp_path, prompt=" "), request(tmp_path, prompt="Move <Picture 1>"),
-                request(tmp_path, references=[picture] * 10), dataclasses.replace(request(tmp_path), seed=-1)):
+                request(tmp_path, references=[picture] * 10), dataclasses.replace(request(tmp_path), seed=-1),
+                dataclasses.replace(request(tmp_path), steps=5)):
         with pytest.raises(InvalidRequest):
             mlx.generate(FLASH, tmp_path, bad, lambda p: None, threading.Event())
+
+
+def test_a_clip_too_large_for_the_engine_is_refused_with_the_length_that_fits(tmp_path, monkeypatch):
+    monkeypatch.setattr(mlx, "find_ffmpeg", lambda: "/usr/bin/ffmpeg")
+    size = output_size("16:9", "1080p")
+    assert size[0] * size[1] * 3 * frames_to_render(5) <= MAX_CLIP_BYTES
+    with pytest.raises(InvalidRequest, match="15 seconds at 1920x1088. The longest clip at this size is 5 seconds"):
+        mlx.generate(FLASH, tmp_path, request(tmp_path, size=size, duration=15), lambda p: None, threading.Event())
+
+
+def test_a_large_clip_gets_more_time_before_it_counts_as_stuck(tmp_path):
+    assert mlx.stall_seconds(request(tmp_path, size=(640, 352)), 5) == 1800
+    assert mlx.stall_seconds(request(tmp_path, size=(1920, 1088)), 5) > 4 * 3600
