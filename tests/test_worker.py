@@ -385,3 +385,23 @@ def test_the_secret_is_not_in_errors_or_reprs(server):
     with pytest.raises(RunnerError) as caught:
         client.sign_in()
     assert "hush" not in str(caught.value)
+
+
+def test_frames_reach_the_model_by_role(server, model, make, monkeypatch):
+    offer = model.manifest(model.version)
+    frames = MediaLimit(max_files=2, roles=["first_frame", "last_frame"])
+    offer = offer.model_copy(update={"input_limits": InputLimits(max_files=2, image=frames)})
+    monkeypatch.setattr(model, "manifest", lambda version, **_: offer)
+    seen = []
+    monkeypatch.setattr(model, "generate", lambda version, files, request, progress, cancel: seen.append(
+        (request.references, request.first_frame.read_bytes(), request.last_frame.read_bytes())
+    ) or FakeModel.generate(model, version, files, request, progress, cancel))
+    task = server.add_task(files=[PNG_A, PNG_B])
+    task["inputs"][0]["role"], task["inputs"][1]["role"] = "last_frame", "first_frame"
+    twice = server.add_task("task-2", files=[PNG_A, PNG_B])
+    for item in twice["inputs"]:
+        item["role"] = "first_frame"
+    make()
+    wait_for(lambda: server.completed and server.failed)
+    assert seen == [((), PNG_B, PNG_A)]
+    assert "one start frame" in server.failed[0][1]["message"]

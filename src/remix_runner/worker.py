@@ -381,7 +381,7 @@ class Worker:
         event("task started", task=task.id, attempt=task.attempt, version=version.key, width=width, height=height,
               inputs=len(task.inputs))
         self.console.restart()
-        self.console.say(f"Job {task.id[:8]}: {version.name}, {width}x{height}, {len(task.inputs)} reference files")
+        self.console.say(f"Job {task.id[:8]}: {version.name}, {width}x{height}, {len(task.inputs)} input files")
 
         def report(progress: Progress, cached: bool | None = None) -> None:
             self.console.progress(progress)
@@ -391,19 +391,23 @@ class Worker:
             return current.cancel.is_set()
 
         with keep_awake(), self.cache.task() as fetch, work_folder() as work, self.store.in_use(version) as files:
-            references = []
+            references, frames = [], {}
             for item in task.inputs:
                 def download(to, item=item):
                     self._insist(lambda: self.client.download(task, item, to, stopped), current)
 
                 path, cached = fetch(item.sha256, download)
-                references.append(path)
+                if item.role == "reference":
+                    references.append(path)
+                else:
+                    frames[item.role] = path
                 report(Progress("inputs", item.index + 1, len(task.inputs)), cached)
                 current.log(f"Reference {item.index + 1}: {'already here' if cached else 'downloaded'}")
             seed = task.options.seed if task.options.seed is not None else secrets.randbelow(2**32)
             request = GenerateRequest(
                 prompt=task.prompt, width=width, height=height, seed=seed, output=work / f"result.{suffix}",
-                references=tuple(references), stall_seconds=self.settings.stall_minutes * 60, duration=duration,
+                references=tuple(references), **frames, duration=duration,
+                stall_seconds=self.settings.stall_minutes * 60,
             )
             result = model.generate(version, files, request, report, current.cancel)
             stages = ", ".join(f"{stage} {seconds:.0f} s" for stage, seconds in result.stage_seconds.items())
@@ -435,6 +439,9 @@ class Worker:
             limit = getattr(offer.input_limits, item.type)
             if limit is None or item.role not in limit.roles:
                 raise InvalidRequest(f"{version.name} cannot use a {item.type} as {item.role.replace('_', ' ')}")
+        frames = [item.role for item in task.inputs if item.role != "reference"]
+        if len(set(frames)) != len(frames):
+            raise InvalidRequest("A video has one start frame and one end frame at most")
         ratio = task.options.aspect_ratio or offer.options.aspect_ratios[0]
         if task.output.type == "video":
             resolution = task.options.resolution or offer.options.resolutions[0]

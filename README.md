@@ -9,6 +9,7 @@ The computer only makes outgoing connections, so nothing needs to be opened to t
 | `minimax-h3-image@int8` | Mac with Apple Silicon | 49.3 GB | Tested on an M1 Max with 64 GB |
 | `minimax-h3-image@bf16` | Mac with Apple Silicon | 92.9 GB | Experimental, not run yet |
 | `minimax-h3-video@flash-int8` | Mac with Apple Silicon | 37.4 GB | Experimental, see [Make videos](#make-videos-on-a-mac) |
+| `minimax-h3-video@flash-frames-int8` | Mac with Apple Silicon | 36.4 GB | Experimental, start and end frame, see [Start and end frames](#start-and-end-frames) |
 | `minimax-h3-image@int8-cuda` | Linux with an NVIDIA GPU | 47.5 GB | Experimental, only a small image made on Colab so far |
 
 ## Set up on a Mac
@@ -91,6 +92,25 @@ lists what each size needs, and how to make room.
 The model is [HyperFlow H3 Flash](https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-REF2VA-MLX-Serve-8bit),
 a faster version of MiniMax H3. It runs in [mlx-serve](https://github.com/ddalcu/mlx-serve), which is downloaded
 with it and only runs during a job. Its license does not cover use in the EU, the UK, South Korea or the US.
+
+### Start and end frames
+
+A second version makes a video that starts on one picture and ends on another, in place of reference images:
+
+```bash
+remix-runner models deploy minimax-h3-video@flash-frames-int8
+```
+
+It shares about 6 GB with the reference version, so beside it the download is about 31 GB. In Remix Studio it
+is a model of its own: attach one picture for the start frame, or two for the start and then the end. A picture
+of another shape than the video is cropped around its middle.
+
+```bash
+remix-runner run-local --model minimax-h3-video@flash-frames-int8 --first-frame start.png --last-frame end.png \
+  --prompt "The boat drifts across the pond to the dock" --aspect-ratio 16:9 --quality 360p --steps 4
+```
+
+On an M1 Max with 64 GB, a 5-second 640x352 clip with 4 steps took 5 min 10 s and 21.8 GB of memory.
 
 ## Set up on Google Colab
 

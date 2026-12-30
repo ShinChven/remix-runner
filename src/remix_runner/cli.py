@@ -326,14 +326,18 @@ def cmd_run_local(args, settings, store, cancel) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
 
     console = Console()
-    console.say(f"{version.name}, {width}x{height}, seed {seed}, {len(args.image)} reference images")
-    fields = dict(version=version.key, width=width, height=height, references=len(args.image))
+    frames = {"first_frame": args.first_frame, "last_frame": args.last_frame}
+    if (args.first_frame or args.last_frame) and not video:
+        raise InvalidRequest(f"{version.name} makes images, so it takes no start or end frame")
+    pictures = len(args.image) + sum(map(bool, frames.values()))
+    console.say(f"{version.name}, {width}x{height}, seed {seed}, {pictures} input images")
+    fields = dict(version=version.key, width=width, height=height, references=pictures)
     event("local run started", **fields)
     began = time.monotonic()
     with store.in_use(version) as files:
         request = GenerateRequest(
             prompt=prompt, width=width, height=height, seed=seed, output=output,
-            references=tuple(args.image), stall_seconds=settings.stall_minutes * 60, duration=duration,
+            references=tuple(args.image), **frames, stall_seconds=settings.stall_minutes * 60, duration=duration,
             steps=args.steps,
         )
         result = model.generate(version, files, request, console.progress, cancel)
@@ -409,6 +413,8 @@ def build_parser() -> argparse.ArgumentParser:
     text.add_argument("--prompt-file", type=Path)
     local.add_argument("--image", type=Path, action="append", default=[],
                        help="a reference image; repeat for <Picture 2>, <Picture 3>, ...")
+    local.add_argument("--first-frame", type=Path, help="the picture a video starts on (start/end frame models)")
+    local.add_argument("--last-frame", type=Path, help="the picture a video ends on (start/end frame models)")
     local.add_argument("--aspect-ratio", default="1:1", help="default 1:1")
     local.add_argument("--quality", help="images: 2K (default), 4K, or 0.5K for a quick test; "
                                          "videos: 768p (default), or 360p to 1440p")
