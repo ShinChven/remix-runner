@@ -128,8 +128,11 @@ def keep_awake() -> Iterator[None]:
 # The other side: called inside a stage process.
 
 
-def connect_stage() -> Callable[[dict], None]:
-    """Set up a stage process and return the function that sends a message to the runner."""
+def connect_stage(on_exit: Callable[[], None] = lambda: None) -> Callable[[dict], None]:
+    """Set up a stage process and return the function that sends a message to the runner.
+
+    `on_exit` runs when the runner ends or stops the stage, to end a program that the stage started.
+    """
     channel = os.fdopen(os.dup(1), "w", encoding="utf-8", buffering=1)
     os.dup2(2, 1)
     lock = threading.Lock()
@@ -137,8 +140,14 @@ def connect_stage() -> Callable[[dict], None]:
     def exit_with_runner():
         while os.read(0, 1024):
             pass
+        on_exit()
         os._exit(1)
 
+    def exit_when_stopped(signum, frame):
+        on_exit()
+        os._exit(1)
+
+    signal.signal(signal.SIGTERM, exit_when_stopped)
     threading.Thread(target=exit_with_runner, daemon=True).start()
 
     def send(message: dict) -> None:

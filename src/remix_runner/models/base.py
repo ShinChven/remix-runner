@@ -68,6 +68,8 @@ class GenerateRequest:
     # In prompt order: the first is <Picture 1>.
     references: tuple[Path, ...] = ()
     stall_seconds: float = 1800
+    # Length of a video. None for an image.
+    duration: int | None = None
 
 
 @dataclass(frozen=True)
@@ -102,8 +104,11 @@ class Model(ABC):
         """Reasons this version cannot run here. Empty when it can."""
 
     @abstractmethod
-    def output_size(self, aspect_ratio: str, quality: str) -> tuple[int, int]:
-        """Final width and height in pixels. Raises InvalidRequest for an unknown choice."""
+    def output_size(self, aspect_ratio: str, size: str) -> tuple[int, int]:
+        """Final width and height in pixels. `size` is a quality for images and a resolution for videos.
+
+        Raises InvalidRequest for an unknown choice.
+        """
 
     @abstractmethod
     def generate(
@@ -114,4 +119,4 @@ class Model(ABC):
         progress: ProgressCallback,
         cancel: threading.Event,
     ) -> GenerateResult:
-        """Render one image into request.output. Raises Cancelled soon after `cancel` is set."""
+        """Render one image or video into request.output. Raises Cancelled soon after `cancel` is set."""

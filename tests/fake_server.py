@@ -28,6 +28,7 @@ class FakeServer:
         self.cancel: list[dict] = []
         self.events: dict[str, list[dict]] = {}
         self.uploads: dict[str, list[bytes]] = {}
+        self.upload_types: list[str] = []
         self.completed: list[tuple[str, dict]] = []
         self.failed: list[tuple[str, dict]] = []
         self.gone: set[str] = set()
@@ -195,6 +196,7 @@ class FakeServer:
         if action == "outputs":
             assert hashlib.sha256(body).hexdigest() == request.headers["x-content-sha256"]
             self.uploads.setdefault(id, []).append(body)
+            self.upload_types.append(request.headers["content-type"])
         elif action == "events":
             self.events.setdefault(id, []).extend(data["events"])
         elif action == "complete":

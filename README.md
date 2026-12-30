@@ -1,13 +1,14 @@
 # Remix Runner
 
-Runs open image models on your own computer for [Remix Studio](https://github.com/shinchven/remix-studio).
-You start a job in Remix Studio, your computer makes the image, and it lands in the project's album.
+Runs open image and video models on your own computer for [Remix Studio](https://github.com/shinchven/remix-studio).
+You start a job in Remix Studio, your computer makes the image or video, and it lands in the project's album.
 The computer only makes outgoing connections, so nothing needs to be opened to the internet.
 
 | Model version | Runs on | Size | State |
 |---|---|---|---|
 | `minimax-h3-image@int8` | Mac with Apple Silicon | 49.3 GB | Tested on an M1 Max with 64 GB |
 | `minimax-h3-image@bf16` | Mac with Apple Silicon | 92.9 GB | Experimental, not run yet |
+| `minimax-h3-video@flash-int8` | Mac with Apple Silicon | 37.4 GB | Experimental, see [Make videos](#make-videos-on-a-mac) |
 | `minimax-h3-image@int8-cuda` | Linux with an NVIDIA GPU | 47.5 GB | Experimental, only a small image made on Colab so far |
 
 ## Set up on a Mac
@@ -52,6 +53,30 @@ In a project, choose the provider **Remix Runner** and its model, then generate 
   `remix-runner register --client-id <id>`, which asks for the secret.
 - One credential is for one machine at a time. Add another runner for a second machine. All of your
   runners share your jobs.
+
+## Make videos on a Mac
+
+**This is experimental.** It makes clips of 3 to 10 seconds with sound, from a prompt and up to 9 reference
+images. It needs 48 GB of memory and [ffmpeg](https://ffmpeg.org/):
+
+```bash
+brew install ffmpeg
+```
+
+```bash
+remix-runner models deploy minimax-h3-video@flash-int8
+```
+
+Then restart the runner, and choose the model in a **video** project in Remix Studio. The prompt refers to the
+images in order, as `<Picture 1>`, `<Picture 2>` and so on. Describe the sound at the end of the prompt, for
+example `overall_soundscape: steady rain, distant traffic.`
+
+On an M1 Max with 64 GB, a 5-second clip at 360p with one reference image took 7 min 28 s and 22 GB of memory.
+Longer clips and 480p take much longer.
+
+The model is [HyperFlow H3 Flash](https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-REF2VA-MLX-Serve-8bit),
+a faster version of MiniMax H3. It runs in [mlx-serve](https://github.com/ddalcu/mlx-serve), which is downloaded
+with it and only runs during a job. Its license does not cover use in the EU, the UK, South Korea or the US.
 
 ## Set up on Google Colab
 
@@ -159,6 +184,12 @@ remix-runner run-local --image cup.png --prompt "Make the cup in <Picture 1> gre
 `--quality` is `2K` (default), `4K`, or `0.5K` for a quick test. `--aspect-ratio` is 1:1, 5:4, 4:5,
 4:3, 3:4, 3:2, 2:3, 16:9, 9:16, 2:1, 1:2, 21:9, 9:21, 3:1 or 1:3.
 
+To make a video, name the model. `--quality` is then `360p` (default) or `480p`:
+
+```bash
+remix-runner run-local --model minimax-h3-video@flash-int8 --prompt "A red boat drifts on a pond" --aspect-ratio 16:9 --duration 5
+```
+
 ## Manage models
 
 `remix-runner models list`, `activate`, `deactivate` and `remove`. If you already have the files:
@@ -206,4 +237,5 @@ The design is in [docs/PLAN.md](docs/PLAN.md).
 ## License
 
 [MIT](LICENSE). The models have licenses of their own: see the
-[MiniMax H3 Image license](https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/main/LICENSE).
+[MiniMax H3 Image license](https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/main/LICENSE) and the
+[MiniMax H3 license](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE).

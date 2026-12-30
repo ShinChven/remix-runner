@@ -1,0 +1,195 @@
+import dataclasses
+import json
+import os
+import subprocess
+import sys
+import tarfile
+import threading
+import time
+
+import pytest
+from PIL import Image
+
+from remix_runner.errors import Cancelled, GenerationFailed, InvalidRequest
+from remix_runner.models import find_version
+from remix_runner.models.base import GenerateRequest
+from remix_runner.models.minimax_h3_video import mlx
+from remix_runner.models.minimax_h3_video.manifest import (
+    ASPECT_RATIOS,
+    DURATIONS,
+    RESOLUTIONS,
+    frames_to_render,
+    output_size,
+)
+from remix_runner.protocol import Hardware
+
+MODEL, FLASH = find_version("minimax-h3-video@flash-int8")
+needs_ffmpeg = pytest.mark.skipif(not mlx.find_ffmpeg() or os.name != "posix", reason="needs ffmpeg")
+
+FAKE_ENGINE = """#!{python}
+import base64, json, os, sys, time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+model = Path(sys.argv[sys.argv.index("--model") + 1])
+(model / "engine.json").write_text(json.dumps({{
+    "pid": os.getpid(), "args": sys.argv[1:], "home": os.environ["HOME"], "swapped": "MLX_SERVE_DIAG" in os.environ}}))
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *_): pass
+    def do_GET(self):
+        self.send_response(200); self.end_headers()
+    def do_POST(self):
+        asked = json.loads(self.rfile.read(int(self.headers["content-length"])))
+        (model / "asked.json").write_text(json.dumps(asked))
+        if "refuse" in asked["prompt"]:
+            self.send_response(400); self.end_headers()
+            self.wfile.write(json.dumps({{"error": {{"message": "cannot make " + asked["prompt"]}}}}).encode())
+            return
+        self.send_response(200); self.end_headers()
+        def say(**message):
+            self.wfile.write(b"data: " + json.dumps(message).encode() + b"\\n\\n"); self.wfile.flush()
+        say(type="progress", stage="Encoding prompt", step=0, total=asked["steps"])
+        for step in range(1, asked["steps"] + 1):
+            say(type="progress", stage="Generating", step=step, total=asked["steps"])
+            if "slow" in asked["prompt"]: time.sleep(60)
+            if "crash" in asked["prompt"]:
+                print("out of memory", flush=True); os._exit(3)
+        say(type="progress", stage="Decoding video", step=asked["steps"], total=asked["steps"])
+        w, h, n = asked["width"], asked["height"], asked["num_frames"]
+        say(type="complete", width=w, height=h, frames=n, audio_sample_rate=32000, audio_channels=2,
+            data=base64.b64encode(b"\\x20\\x80\\xf0" * (w * h * n)).decode(),
+            audio_data=base64.b64encode(b"\\0" * (n * 32000 // 24 * 4)).decode())
+
+HTTPServer(("127.0.0.1", int(sys.argv[sys.argv.index("--port") + 1])), Handler).serve_forever()
+"""
+
+
+@pytest.fixture
+def files(tmp_path, monkeypatch):
+    """A model folder whose engine archive holds a fake mlx-serve."""
+    folder = tmp_path / "model"
+    program = tmp_path / "build" / "mlx-serve-macos-arm64" / "mlx-serve"
+    program.parent.mkdir(parents=True)
+    program.write_text(FAKE_ENGINE.format(python=sys.executable))
+    program.chmod(0o755)
+    archive = folder / next(f.path for f in FLASH.files if f.path.startswith("engine/"))
+    archive.parent.mkdir(parents=True)
+    with tarfile.open(archive, "w:gz") as out:
+        out.add(program.parent, "mlx-serve-macos-arm64")
+    monkeypatch.setenv("MLX_SERVE_DIAG", "1")
+    return folder
+
+
+def request(tmp_path, prompt="A cup", size=(64, 32), duration=3, references=()):
+    return GenerateRequest(prompt, *size, 7, tmp_path / "out.mp4", tuple(references), duration=duration)
+
+
+def is_running(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def test_sizes_and_lengths():
+    for ratio in ASPECT_RATIOS:
+        across, down = map(int, ratio.split(":"))
+        for resolution in RESOLUTIONS:
+            width, height = output_size(ratio, resolution)
+            assert width % 32 == height % 32 == 0
+            assert width / height == pytest.approx(across / down, rel=0.05)
+    assert output_size("9:16", "480p") == (480, 832)
+    for bad in (("2:1", "480p"), ("1:1", "2K")):
+        with pytest.raises(InvalidRequest):
+            output_size(*bad)
+    assert frames_to_render(5) == 124
+    for seconds in DURATIONS:
+        frames = frames_to_render(seconds)
+        assert (frames - 5) % 17 == 0 and 0 <= frames - seconds * 24 < 17
+
+
+def test_the_offer_is_a_video_model():
+    offer = MODEL.manifest(FLASH).to_json()
+    assert offer["category"] == "video" and offer["outputs"] == ["video"]
+    assert offer["options"]["resolutions"] == list(RESOLUTIONS) and offer["options"]["durations"] == list(DURATIONS)
+    assert offer["inputLimits"] == {"maxFiles": 9, "image": {"maxFiles": 9, "roles": ["reference"]}}
+
+
+def test_what_the_machine_needs(monkeypatch):
+    mac = Hardware(platform="macos-arm64", device="Apple M1 Max", memory_gb=64)
+    monkeypatch.setattr(mlx, "find_ffmpeg", lambda: "/usr/bin/ffmpeg")
+    assert MODEL.check_machine(FLASH, mac) == []
+    assert "memory" in MODEL.check_machine(FLASH, mac.model_copy(update={"memory_gb": 16}))[0]
+    assert "macos-arm64" in MODEL.check_machine(FLASH, mac.model_copy(update={"platform": "linux-x86_64"}))[0]
+    monkeypatch.setattr(mlx, "find_ffmpeg", lambda: None)
+    assert "brew install ffmpeg" in MODEL.check_machine(FLASH, mac)[0]
+
+
+@needs_ffmpeg
+def test_a_clip_with_sound_is_saved_at_the_length_asked_for(files, tmp_path, cancel):
+    picture = tmp_path / "ok.webp"
+    Image.new("RGB", (64, 64), "red").save(picture)
+    seen = []
+    asked = request(tmp_path, prompt="Move <Picture 1>", references=[picture])
+    result = mlx.generate(FLASH, files, asked, seen.append, cancel)
+
+    assert [(p.stage, p.step, p.total) for p in seen] == [
+        ("text", None, None), *(("denoise", step, mlx.STEPS) for step in range(mlx.STEPS + 1)), ("decode", None, None),
+    ]
+    assert list(result.stage_seconds) == ["text", "denoise", "decode"]
+
+    sent = json.loads((files / "asked.json").read_text())
+    assert sent["num_frames"] == 73 and sent["seed"] == 7 and len(sent["ref_images"]) == 1
+    assert sent["ref_images"][0].startswith("iVBOR")  # A PNG: the engine cannot read WebP.
+    engine = json.loads((files / "engine.json").read_text())
+    assert engine["args"][engine["args"].index("--host") + 1] == "127.0.0.1"
+    assert engine["home"] != os.environ["HOME"] and not engine["swapped"]
+    assert not is_running(engine["pid"])
+
+    probe = subprocess.run(
+        [mlx.find_ffmpeg().removesuffix("ffmpeg") + "ffprobe", "-v", "error", "-of", "json", "-show_streams",
+         "-show_format", str(result.path)], capture_output=True, text=True, check=True)
+    found = json.loads(probe.stdout)
+    video, audio = sorted(found["streams"], key=lambda stream: stream["codec_type"], reverse=True)
+    assert (video["width"], video["height"], video["nb_frames"]) == (64, 32, "72")
+    assert audio["codec_name"] == "aac" and float(found["format"]["duration"]) == pytest.approx(3, abs=0.1)
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize(("prompt", "message"), [
+    ("refuse my secret", r"refused the job: cannot make \[hidden\]"),
+    ("crash my secret", "out of memory"),
+])
+def test_engine_errors_are_clear_and_never_show_the_prompt(files, tmp_path, cancel, prompt, message):
+    with pytest.raises(GenerationFailed, match=message) as caught:
+        mlx.generate(FLASH, files, request(tmp_path, prompt=prompt), lambda p: None, cancel)
+    assert "secret" not in str(caught.value) and not (tmp_path / "out.mp4").exists()
+
+
+@needs_ffmpeg
+def test_cancel_ends_the_engine(files, tmp_path, cancel):
+    def stop(progress):
+        if progress.stage == "denoise":
+            cancel.set()
+
+    began = time.monotonic()
+    with pytest.raises(Cancelled):
+        mlx.generate(FLASH, files, request(tmp_path, prompt="slow"), stop, cancel)
+    assert time.monotonic() - began < 20
+    pid = json.loads((files / "engine.json").read_text())["pid"]
+    deadline = time.monotonic() + 5
+    while is_running(pid) and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert not is_running(pid) and not (tmp_path / "out.mp4").exists()
+
+
+def test_bad_requests(tmp_path, monkeypatch):
+    monkeypatch.setattr(mlx, "find_ffmpeg", lambda: "/usr/bin/ffmpeg")
+    picture = tmp_path / "ok.png"
+    Image.new("RGB", (64, 64)).save(picture)
+    for bad in (request(tmp_path, prompt=" "), request(tmp_path, prompt="Move <Picture 1>"),
+                request(tmp_path, references=[picture] * 10), dataclasses.replace(request(tmp_path), seed=-1)):
+        with pytest.raises(InvalidRequest):
+            mlx.generate(FLASH, tmp_path, bad, lambda p: None, threading.Event())

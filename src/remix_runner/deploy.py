@@ -12,7 +12,6 @@ from pathlib import Path
 import httpx
 
 from . import aria
-from .config import SOURCES
 from .errors import Cancelled, DeployError, RunnerError
 from .hardware import detect
 from .logs import event
@@ -114,11 +113,17 @@ class Deployer:
         device = self.store.blobs.stat().st_dev
         if any(Path(item.target).stat().st_dev != device for item in files):
             raise DeployError(f"The files are on another disk than {self.store.root}, so they cannot be moved")
+        by_path = {item.path: item for item in version.files}
         with self.store.not_in_use(version):
             for item in files:
-                blob = self.store.blobs / item.sha256
+                blob, catalogued = self.store.blobs / item.sha256, by_path[item.path]
                 if Path(item.target) != blob:
-                    Path(item.target).replace(blob)
+                    if blob.exists() and self._hash(blob, catalogued) == item.sha256:
+                        # Another version shares this file, and would take a replaced one for a changed one.
+                        Path(item.target).unlink()
+                        item.mtime_ns = blob.stat().st_mtime_ns
+                    else:
+                        Path(item.target).replace(blob)
                 item.target, item.imported = str(blob), False
         self.say(f"Moved {len(files)} files into {self.store.root}")
         return files
@@ -154,7 +159,7 @@ class Deployer:
 
     def _download(self, item: ModelFile, source: str) -> None:
         partial = self.store.blobs / f"{item.sha256}.part"
-        order = [source, *(other for other in SOURCES if other != source)]
+        order = sorted(item.sources, key=lambda name: name != source)  # The chosen source first, if it has the file.
         last_error: Exception | None = None
         client = self.client or httpx.Client(timeout=60, follow_redirects=True)
         with contextlib.nullcontext() if self.client else client:

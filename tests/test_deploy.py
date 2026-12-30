@@ -1,6 +1,7 @@
 import dataclasses
 import hashlib
 import json
+import os
 import threading
 import time
 
@@ -73,6 +74,15 @@ def status(store, version):
 def deployed(store, version):
     with store.in_use(version) as files:
         return {item.path: (files / item.path).read_bytes() for item in version.files}
+
+
+def test_a_file_with_one_source_is_found_whatever_source_is_preferred(deployer, store, model, server):
+    version = make_version()
+    only = dataclasses.replace(version.files[0], sources={"github": "https://three.test/a/weights.bin"})
+    version = dataclasses.replace(version, files=(only, version.files[1]))
+    deployer.deploy(model, version, "modelscope")
+    assert deployed(store, version) == CONTENT
+    assert {request.url.host for request in server.requests} == {"one.test", "three.test"}
 
 
 def test_deploy_downloads_and_activates(deployer, store, model):
@@ -170,6 +180,17 @@ def test_import_can_move_the_files(deployer, store, model, tmp_path):
     with store.in_use(version) as files:
         assert (files / "a/weights.bin").read_bytes() == CONTENT["a/weights.bin"]
     assert deployer.remove(version) == sum(map(len, CONTENT.values()))
+
+
+def test_moving_in_a_shared_file_leaves_the_other_version_working(deployer, store, model, tmp_path):
+    first = make_version()
+    deployer.deploy(model, first)
+    content = {"b/other.bin": b"o" * 100, "shared.json": CONTENT["shared.json"]}
+    folder, second = folder_with(tmp_path, content), make_version("v2", content=content)
+    os.utime(folder / "shared.json", ns=(1, 1))
+    deployer.import_from(model, second, folder, move=True)
+    assert not [p for p in folder.rglob("*") if p.is_file()]
+    assert deployed(store, first) == CONTENT and deployed(store, second) == content
 
 
 def test_import_refuses_damaged_or_missing_files(deployer, model, tmp_path):

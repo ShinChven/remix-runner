@@ -17,15 +17,20 @@ MAX_REFERENCE_PIXELS = 12_845_056
 
 
 def check_request(request: GenerateRequest) -> None:
+    check_inputs(request, MAX_REFERENCES)
+    if not all(256 <= side <= 4096 for side in render_size(request.width, request.height)):
+        raise InvalidRequest("Each side must be from 256 to 4096 pixels")
+
+
+def check_inputs(request: GenerateRequest, max_references: int) -> None:
+    """The prompt, seed and references. MiniMax H3 Video has the same rules."""
     if not request.prompt.strip():
         raise InvalidRequest("The prompt is empty")
     if not 0 <= request.seed < 2**32:
         raise InvalidRequest("The seed must be from 0 to 4294967295")
-    if not all(256 <= side <= 4096 for side in render_size(request.width, request.height)):
-        raise InvalidRequest("Each side must be from 256 to 4096 pixels")
     count = len(request.references)
-    if count > MAX_REFERENCES:
-        raise InvalidRequest(f"Use at most {MAX_REFERENCES} reference images, not {count}")
+    if count > max_references:
+        raise InvalidRequest(f"Use at most {max_references} reference images, not {count}")
     for number in map(int, re.findall(r"<Picture (\d+)>", request.prompt)):
         if not 1 <= number <= count:
             raise InvalidRequest(f"The prompt mentions <Picture {number}>, but there are {count} reference images")
