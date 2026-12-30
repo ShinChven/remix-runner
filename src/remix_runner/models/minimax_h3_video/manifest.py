@@ -7,6 +7,8 @@ from ...protocol import InputLimits, MediaLimit, ModelManifest, ModelOptions
 from ..base import Version
 
 MAX_REFERENCES = 9
+# The versions that take a start and an end frame in place of reference images.
+FRAME_VERSIONS = frozenset({"flash-frames-int8"})
 FPS = 24
 
 GRID = 32
@@ -54,6 +56,8 @@ def frames_to_render(seconds: int) -> int:
 
 
 def build(version: Version) -> ModelManifest:
+    frames = version.id in FRAME_VERSIONS
+    count, roles = (2, ["first_frame", "last_frame"]) if frames else (MAX_REFERENCES, ["reference"])
     return ModelManifest(
         id=version.model_id,
         name=f"{version.name}, experimental" if version.experimental else version.name,
@@ -66,7 +70,7 @@ def build(version: Version) -> ModelManifest:
             supports_reference_images=True,
         ),
         input_limits=InputLimits(
-            max_files=MAX_REFERENCES, image=MediaLimit(max_files=MAX_REFERENCES, roles=["reference"])
+            max_files=count, image=MediaLimit(max_files=count, roles=roles)
         ),
         outputs=["video"],
     )

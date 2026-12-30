@@ -1,4 +1,6 @@
+import base64
 import dataclasses
+import io
 import json
 import os
 import subprocess
@@ -26,6 +28,7 @@ from remix_runner.models.minimax_h3_video.manifest import (
 from remix_runner.protocol import Hardware
 
 MODEL, FLASH = find_version("minimax-h3-video@flash-int8")
+_, FRAMES = find_version("minimax-h3-video@flash-frames-int8")
 needs_ffmpeg = pytest.mark.skipif(not mlx.find_ffmpeg() or os.name != "posix", reason="needs ffmpeg")
 
 FAKE_ENGINE = """#!{python}
@@ -124,6 +127,43 @@ def test_the_offer_is_a_video_model():
     assert offer["category"] == "video" and offer["outputs"] == ["video"]
     assert offer["options"]["resolutions"] == list(RESOLUTIONS) and offer["options"]["durations"] == list(DURATIONS)
     assert offer["inputLimits"] == {"maxFiles": 9, "image": {"maxFiles": 9, "roles": ["reference"]}}
+
+
+def test_the_start_and_end_frame_version_takes_two_frames():
+    offer = MODEL.manifest(FRAMES).to_json()
+    assert offer["inputLimits"] == {"maxFiles": 2, "image": {"maxFiles": 2, "roles": ["first_frame", "last_frame"]}}
+    assert offer["options"]["supportsReferenceImages"]  # Remix Studio lets pictures be attached.
+    own = {item.path for item in FRAMES.files} - {item.path for item in FLASH.files}
+    shared = {item.sha256 for item in FRAMES.files} & {item.sha256 for item in FLASH.files}
+    assert not own and len(shared) == len(FRAMES.files) - 3  # Only the model, text encoder and settings differ.
+
+
+@needs_ffmpeg
+def test_frames_are_cropped_to_the_video_and_sent_as_frames(files, tmp_path, cancel):
+    picture = tmp_path / "tall.png"
+    Image.new("RGB", (64, 200), "red").save(picture)
+    asked = dataclasses.replace(request(tmp_path, prompt="From <Picture 1> to <Picture 2>"),
+                                first_frame=picture, last_frame=picture)
+    mlx.generate(FRAMES, files, asked, lambda p: None, cancel)
+
+    sent = json.loads((files / "asked.json").read_text())
+    assert "ref_images" not in sent
+    for field in ("first_frame_image", "last_frame_image"):
+        with Image.open(io.BytesIO(base64.b64decode(sent[field]))) as frame:
+            assert frame.size == (64, 32)
+
+
+def test_each_version_refuses_the_other_kind_of_picture(tmp_path, monkeypatch):
+    monkeypatch.setattr(mlx, "find_ffmpeg", lambda: "/usr/bin/ffmpeg")
+    picture = tmp_path / "ok.png"
+    Image.new("RGB", (64, 64)).save(picture)
+    for version, asked, message in (
+        (FRAMES, request(tmp_path, references=[picture]), "not reference images"),
+        (FLASH, dataclasses.replace(request(tmp_path), last_frame=picture), "not a start or end frame"),
+        (FRAMES, dataclasses.replace(request(tmp_path, prompt="<Picture 2>"), first_frame=picture), "Picture 2"),
+    ):
+        with pytest.raises(InvalidRequest, match=message):
+            mlx.generate(version, tmp_path, asked, lambda p: None, threading.Event())
 
 
 def test_what_the_machine_needs(monkeypatch):

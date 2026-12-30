@@ -67,6 +67,9 @@ class GenerateRequest:
     output: Path
     # In prompt order: the first is <Picture 1>.
     references: tuple[Path, ...] = ()
+    # Pictures the video starts and ends on.
+    first_frame: Path | None = None
+    last_frame: Path | None = None
     stall_seconds: float = 1800
     # Length of a video. None for an image.
     duration: int | None = None

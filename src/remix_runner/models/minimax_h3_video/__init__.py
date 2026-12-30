@@ -1,4 +1,4 @@
-"""MiniMax H3 Video: text to video with sound, guided by up to 9 reference images."""
+"""MiniMax H3 Video: text to video with sound, guided by reference images or by a start and an end frame."""
 
 from __future__ import annotations
 

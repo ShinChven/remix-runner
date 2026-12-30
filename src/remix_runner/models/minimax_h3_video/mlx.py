@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import shutil
@@ -10,7 +11,7 @@ import threading
 import time
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 from ...errors import GenerationFailed, InvalidRequest, ModelNotReady
 from ...logs import event
@@ -18,7 +19,7 @@ from ...protocol import Hardware, Stage
 from ..base import GenerateRequest, GenerateResult, Progress, ProgressCallback, Version
 from ..minimax_h3_image.common import check_inputs
 from ..stages import keep_awake, run_stage, work_folder
-from .manifest import DURATIONS, FPS, MAX_REFERENCES, STEPS, check_clip, frames_to_render
+from .manifest import DURATIONS, FPS, FRAME_VERSIONS, MAX_REFERENCES, STEPS, check_clip, frames_to_render
 
 # The service does not have Homebrew on its PATH.
 FFMPEG_FOLDERS = ("/opt/homebrew/bin", "/usr/local/bin")
@@ -55,7 +56,7 @@ def generate(
     ffmpeg = find_ffmpeg()
     if not ffmpeg:
         raise ModelNotReady("ffmpeg is not installed. Run: brew install ffmpeg")
-    check_inputs(request, MAX_REFERENCES)
+    frames = _check_pictures(version, request)
     duration, steps = request.duration or DURATIONS[0], request.steps or STEPS[0]
     if steps not in STEPS:
         raise InvalidRequest(f"The model makes a clip in {', '.join(map(str, sorted(STEPS)))} steps, not {steps}")
@@ -91,6 +92,10 @@ def generate(
             },
             "references": [str(_as_png(path, work / f"reference-{number}.png"))
                            for number, path in enumerate(request.references, 1)],
+            "frames": {
+                field: str(_as_png(path, work / f"{field}.png", (request.width, request.height)))
+                for field, path in frames.items()
+            },
         }))
         run_stage(
             [sys.executable, "-P", "-m", f"{__package__}.stage", str(work)],
@@ -109,8 +114,30 @@ def generate(
     return GenerateResult(request.output, request.width, request.height, request.seed, seconds)
 
 
-def _as_png(source: Path, target: Path) -> Path:
-    """The engine reads PNG and JPEG but not WebP, so every reference becomes a PNG."""
+def _check_pictures(version: Version, request: GenerateRequest) -> dict[str, Path]:
+    """Refuses pictures this version cannot use. Returns the frames under the names mlx-serve gives them."""
+    named = {"first_frame_image": request.first_frame, "last_frame_image": request.last_frame}
+    frames = {field: path for field, path in named.items() if path}
+    if version.id in FRAME_VERSIONS:
+        if request.references:
+            raise InvalidRequest(f"{version.name} takes a start and an end frame, not reference images")
+        # The prompt may call the frames <Picture 1> and <Picture 2>.
+        check_inputs(dataclasses.replace(request, references=tuple(frames.values())), len(named))
+    else:
+        if frames:
+            raise InvalidRequest(f"{version.name} takes reference images, not a start or end frame")
+        check_inputs(request, MAX_REFERENCES)
+    return frames
+
+
+def _as_png(source: Path, target: Path, fill: tuple[int, int] | None = None) -> Path:
+    """The engine reads PNG and JPEG but not WebP, so every picture becomes a PNG.
+
+    A frame is also cropped around its middle to `fill`, the shape of the video, so that it is not stretched.
+    """
     with Image.open(source) as image:
-        image.convert("RGB").save(target, format="PNG", compress_level=1)
+        picture = image.convert("RGB")
+    if fill:
+        picture = ImageOps.fit(picture, fill, Image.Resampling.LANCZOS)
+    picture.save(target, format="PNG", compress_level=1)
     return target

@@ -95,6 +95,30 @@
       "sources": {
         "github": "https://github.com/ddalcu/mlx-serve/releases/download/v26.12.6/mlx-serve-bin-macos-arm64.tar.gz"
       }
+    },
+    "frames_transformer": {
+      "path": "transformer.safetensors",
+      "bytes": 14752323267,
+      "sha256": "0faf5553b7cf72a5e6a24c97fefeeb93601c7764ec387efe72465c8aaa1b8904",
+      "sources": {
+        "huggingface": "https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-FL2VA-MLX-Serve-8bit/resolve/f34a0ec495ecd05390b21f8a589d3ce86f6982e4/transformer.safetensors"
+      }
+    },
+    "frames_text_encoder": {
+      "path": "text_encoder.safetensors",
+      "bytes": 15804791921,
+      "sha256": "00a6817a979848c94a60aa9c0c380b2e6cb7735363aaabfaf1a6678fe4748a7f",
+      "sources": {
+        "huggingface": "https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-FL2VA-MLX-Serve-8bit/resolve/f34a0ec495ecd05390b21f8a589d3ce86f6982e4/text_encoder.safetensors"
+      }
+    },
+    "frames_config": {
+      "path": "config.json",
+      "bytes": 4644,
+      "sha256": "1c885147ca34f2c766671d188cdc8ed7936c6bf686a5d55df2b68e4b64b20a50",
+      "sources": {
+        "huggingface": "https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-FL2VA-MLX-Serve-8bit/resolve/f34a0ec495ecd05390b21f8a589d3ce86f6982e4/config.json"
+      }
     }
   },
   "versions": {
@@ -111,6 +135,28 @@
         "video_decoder",
         "audio_decoder",
         "config",
+        "tokenizer",
+        "tokenizer_config",
+        "merges",
+        "vocab",
+        "license",
+        "notice",
+        "engine"
+      ]
+    },
+    "flash-frames-int8": {
+      "name": "MiniMax H3 Video Flash Start/End Frame, INT8 (Apple Silicon)",
+      "backend": "mlx",
+      "revision": "mlx-serve-26.12.6",
+      "platform": "macos-arm64",
+      "min_memory_gb": 48,
+      "experimental": true,
+      "files": [
+        "frames_transformer",
+        "frames_text_encoder",
+        "video_decoder",
+        "audio_decoder",
+        "frames_config",
         "tokenizer",
         "tokenizer_config",
         "merges",

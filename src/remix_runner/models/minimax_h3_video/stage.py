@@ -86,6 +86,8 @@ def wait_until_ready(client: httpx.Client, engine: subprocess.Popen, log: Path) 
 
 def make_clip(client: httpx.Client, asked: dict, send: Callable[[dict], None]) -> dict | None:
     body = dict(asked["body"])
+    for field, path in asked["frames"].items():
+        body[field] = base64.b64encode(Path(path).read_bytes()).decode()
     if asked["references"]:
         body["ref_images"] = [base64.b64encode(Path(path).read_bytes()).decode() for path in asked["references"]]
     with client.stream("POST", "/v1/video/generations", json=body) as response:

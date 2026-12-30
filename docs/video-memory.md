@@ -1,6 +1,7 @@
 # Memory for videos
 
-This is about one model: `minimax-h3-video@flash-int8`.
+The table was made for `minimax-h3-video@flash-int8`. The start and end frame version, `flash-frames-int8`,
+has not been measured at each size.
 
 ## What decides how long a video can be
 
