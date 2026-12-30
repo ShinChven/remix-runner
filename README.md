@@ -28,8 +28,8 @@ The download uses one connection per file. To try 16, install [aria2](https://ar
 `--downloader aria2c`. Whether that is faster depends on your network. Keep the same choice when you continue
 an unfinished download: the built-in one cannot continue a file that aria2c started.
 
-In Remix Studio, open **Connected apps**, then **Runners**, choose **Add runner**, and copy the server address, client ID and
-client secret when asked by:
+Connect it to Remix Studio. This asks for the address and shows a link: open it, choose how long the runner
+gets access (30 days unless you change it), and choose **Authorize**.
 
 ```bash
 remix-runner register
@@ -46,6 +46,10 @@ In a project, choose the provider **Remix Runner** and its model, then generate 
 - `Ctrl-C` finishes the current job first. A second one stops at once and returns the job to the queue.
 - `remix-runner service install` goes online now and at every login. `service uninstall` undoes it.
 - `remix-runner doctor` checks the machine, the model files and the connection.
+- When its access ends, `remix-runner start` shows a new link. For the service, run `remix-runner register`;
+  the service goes online again within two minutes. Renewing sends a running job back to the queue.
+- A client ID and secret from **Add runner** in Remix Studio do not expire. Use them with
+  `remix-runner register --client-id <id>`, which asks for the secret.
 - One credential is for one machine at a time. Add another runner for a second machine. All of your
   runners share your jobs.
 
@@ -61,10 +65,35 @@ You need:
 - **Remix Studio at a public `https://` address.** Colab cannot reach `localhost` on your computer.
 - **About 60 GB of free disk** on the runtime.
 
-### Once
+Choose the GPU under **Runtime > Change runtime type**. Paste this into one cell with your own address after
+`--server`, and run it. **Add runner** in Remix Studio shows the same cell with the address filled in.
 
-1. In Remix Studio, open **Connected apps**, then **Runners**, and add a runner for Colab. Do not reuse the
-   one from your Mac: one credential is for one machine at a time.
+```python
+!pip install -q uv \
+  && rm -rf /content/remix-runner \
+  && git clone -q --depth 1 https://github.com/ShinChven/remix-runner.git /content/remix-runner \
+  && cd /content/remix-runner \
+  && uv sync --extra cuda --no-dev \
+  && uv run --no-sync remix-runner start --server https://studio.example.com \
+    --deploy minimax-h3-image@int8-cuda --source huggingface
+```
+
+It shows a link: open it and choose **Authorize**. The model downloads meanwhile. The runner goes online as
+soon as you authorize it, and takes jobs once the model is there.
+
+This installs the newest version from GitHub. The cell keeps running while the runner is online. If a step
+fails, the ones after it do not run. Stop the cell to go offline.
+
+A new Colab session starts empty, so it downloads the model (47.5 GB) again. When Colab ends a session, run
+the cell again and authorize it again. It takes over your earlier Colab runner if that one is offline, so
+they do not pile up. An unfinished job goes back to the queue by itself.
+
+### Without a link
+
+To start without authorizing each time, use a client ID and secret. Anyone who has them can use this runner.
+
+1. In Remix Studio, choose **Add runner**, then **Use a client ID and secret**. Do not reuse the ones from
+   another machine: one credential is for one machine at a time.
 2. In Colab, open **Secrets** (the key icon on the left). Add these three and switch on notebook access for
    each. They stay in your Google account and are not saved in the notebook.
 
@@ -74,9 +103,7 @@ You need:
    | `REMIX_RUNNER_CLIENT_ID` | The client ID |
    | `REMIX_RUNNER_CLIENT_SECRET` | The client secret |
 
-### Every time
-
-Choose the GPU under **Runtime > Change runtime type**, paste this into one cell and run it:
+3. Run this cell instead:
 
 ```python
 import os
@@ -90,15 +117,9 @@ for name in ("REMIX_RUNNER_SERVER", "REMIX_RUNNER_CLIENT_ID", "REMIX_RUNNER_CLIE
   && git clone -q --depth 1 https://github.com/ShinChven/remix-runner.git /content/remix-runner \
   && cd /content/remix-runner \
   && uv sync --extra cuda --no-dev \
-  && uv run --no-sync remix-runner models deploy minimax-h3-image@int8-cuda --source huggingface \
-  && uv run --no-sync remix-runner start
+  && uv run --no-sync remix-runner start \
+    --deploy minimax-h3-image@int8-cuda --source huggingface
 ```
-
-This installs the newest version from GitHub. The cell keeps running while the runner is online. If a step
-fails, the ones after it do not run. Stop the cell to go offline.
-
-A new Colab session starts empty, so it downloads the model (47.5 GB) again. When Colab ends a session, run
-the cell again. An unfinished job goes back to the queue by itself.
 
 ## Set up on your own Linux machine with an NVIDIA GPU
 
@@ -113,12 +134,15 @@ uv sync --extra cuda --no-dev
 uv run --no-sync remix-runner models deploy minimax-h3-image@int8-cuda
 ```
 
-There is no Keychain here, so set `REMIX_RUNNER_SERVER`, `REMIX_RUNNER_CLIENT_ID` and
-`REMIX_RUNNER_CLIENT_SECRET` in the environment instead of using `register`. Then keep this running:
+Keep this running. The first time, it asks for the address of Remix Studio and shows a link to authorize it.
+You can open the link on any computer or phone.
 
 ```bash
 uv run --no-sync remix-runner start
 ```
+
+There is no Keychain here, so the secret is saved in a file that only your account can read. To keep it out of
+files, set `REMIX_RUNNER_SERVER`, `REMIX_RUNNER_CLIENT_ID` and `REMIX_RUNNER_CLIENT_SECRET` in the environment.
 
 ## Try it without Remix Studio
 
@@ -153,7 +177,7 @@ They are linked to, never changed. With `--move` they move into the runner's own
 | `~/.local/share/remix-runner/models` | Models, and which are active |
 | `~/.local/share/remix-runner/inputs` | Reference files kept for the next job. `remix-runner cache clear` empties it |
 | `~/.local/share/remix-runner/logs` | Logs. They never contain prompts or secrets |
-| macOS Keychain | The client secret |
+| macOS Keychain, elsewhere `~/.config/remix-runner/secret.json` | The client secret |
 
 | Setting | Default | Meaning |
 |---|---|---|

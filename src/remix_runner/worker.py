@@ -126,8 +126,9 @@ class Worker:
 
     # The main thread
 
-    def run(self) -> None:
-        if not self._ready_models():
+    def run(self, *, models_coming: bool = False) -> None:
+        """With `models_coming` it goes online without a model, and offers one as soon as it is ready."""
+        if not models_coming and not self._ready_models():
             raise ModelNotReady("No model version is ready. Run: remix-runner doctor")
         threads = [threading.Thread(target=self._guard, args=(work,), name=work.__name__, daemon=True)
                    for work in (self._work, self._heartbeats, self._events)]

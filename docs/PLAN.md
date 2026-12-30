@@ -78,22 +78,49 @@ starts almost at once. A WebSocket can be added later if needed.
 
 ## 3. Sign-in: OAuth client credentials
 
-The runner is a machine with no user at a browser, so it uses the OAuth
-`client_credentials` grant.
+The runner is a machine with no user at a browser, so it signs in with the OAuth
+`client_credentials` grant: it exchanges its own `client_id` and `client_secret` at
+`POST /token` for an access token that lasts one hour, and asks for a new one before the
+old one expires. Remix Studio stores only the secret's hash.
 
-1. The user, signed in to Remix Studio, opens **Runners**.
-2. The user clicks **Add runner** and names it, for example "studio-mac". The runner
-   is registered to that user from this moment.
-3. Remix Studio creates a `client_id` and `client_secret` for that runner only. The
-   secret is shown once and only its hash is stored.
-4. The runner exchanges them at `POST /token` for an access token that lasts one
-   hour. It asks for a new one before the old one expires.
+There are two ways to get that credential:
+
+| | Through a link | By hand |
+|---|---|---|
+| How | `register` or `start` shows a link. The user opens it and chooses **Authorize** | The user chooses **Add runner** and copies the client ID and secret, shown once |
+| Access ends | After 7, 30, 90 or 365 days, or never. The user chooses; 30 days is the default | Never |
+| Name | The machine's name, or `--name` | Chosen by the user |
+
+### Authorizing through a link
+
+This is the OAuth device flow (RFC 8628) with PKCE. The link carries the request, so there
+is no code to type.
+
+1. The runner makes a PKCE verifier and sends its challenge, name and hardware to
+   `POST /authorize/device`. It gets a device code, which it keeps, and a link to show.
+2. The user opens the link on any device, signs in, sees which machine asks, chooses when
+   access ends, and chooses **Authorize**.
+3. The runner asks `POST /token` every few seconds. Once authorized, it gets its credential
+   and first access token, and connects.
+
+- **The link alone gives nothing away.** Collecting the credential takes the device code and
+  the verifier, which never leave the runner.
+- **There is no code to compare**, so the page tells the user to authorize only a runner they
+  just started, and shows its name and hardware.
+- A link works once and for 30 minutes. `start` shows a new one when it expires, and waits
+  until someone answers. A model given with `--deploy` downloads meanwhile.
+- The credential is made when the runner collects it, so a runner that gave up leaves nothing
+  behind.
+- Authorizing a machine that is already the user's runner renews that runner instead of adding
+  another. A Colab session takes over the user's earlier Colab runner if that is offline.
+- When access ends, sign-in is refused and the runner list says so. Access tokens never outlast
+  the access they were issued for.
 
 **One credential, one runner.** The credential is the runner's identity, so the
 server always knows which machine did what.
 
-- It is reusable over time: it does not expire, and works after a restart or a
-  reinstall on the same or a replacement machine.
+- It is reusable until its access ends, and works after a restart or a reinstall on the same
+  or a replacement machine.
 - It cannot be used by two machines at once. Each installation also sends its own
   `installation_id`. While one is online, a second one with the same credential is
   refused with `409 credential_in_use`.
@@ -575,22 +602,24 @@ remix-runner/
 
 | Command | Purpose |
 |---|---|
-| `remix-runner register` | Ask for server URL, `client_id` and secret; test and save them |
+| `remix-runner register` | Connect through a link, or with `--client-id` and a secret; save the credential |
 | `remix-runner doctor` | Check hardware, disk, model files and connection |
 | `remix-runner models …` | Deploy and manage model versions (section 5) |
 | `remix-runner cache clear` | Delete cached reference files |
 | `remix-runner run-local` | Generate without the server, for testing |
-| `remix-runner start` | Go online and work until stopped |
+| `remix-runner start` | Go online and work until stopped. Shows a link if it has no working credential. `--deploy` gets a model meanwhile |
 | `remix-runner service install` | Start at login through launchd |
 
 - Settings live in `~/.config/remix-runner/config.toml`. The secret goes in the
-  macOS Keychain, or in an environment variable on machines without one.
+  macOS Keychain. On machines without one it goes in `secret.json` beside the settings,
+  which only the user's account can read, or in an environment variable.
 - `models import` can use model files that are already on the machine, without copying them.
 - The MLX and DiffSynth-Studio libraries are optional extras (`mlx` and `cuda`), so each
   machine installs only its own. Both are pinned to exact versions.
-- **On Colab**, a new session starts empty. The runner reads the server URL, `client_id`
-  and secret from environment variables, downloads the model again, and runs `start` in
-  the foreground. The launchd service is for Macs only.
+- **On Colab**, a new session starts empty. `start --server … --deploy …` shows a link and
+  downloads the model again at the same time. With the server URL, `client_id` and secret in
+  environment variables it needs no link. The launchd service is for Macs only, and never
+  shows a link, since nobody would see it.
 - The runner stops the Mac from sleeping while a task is running.
 - `Ctrl-C` finishes the current task first. A second one stops at once and returns
   the task to the queue.
@@ -702,6 +731,9 @@ should be agreed before either starts.
 - A suitable runner comes online just before the timeout: the job runs
 - A job waits more than 2 hours behind others on a busy runner: it does not fail
 - The secret is rotated: old secret and old tokens stop working, other runners do not notice
+- A runner starts without a credential: it shows a link, downloads its model, and goes online once authorized
+- Someone has the link but not the device code and verifier: they get no credential
+- Access ends: the runner is refused and says so, and works again as the same runner once renewed
 - A second machine uses a credential already online: it is refused
 - Ten jobs and two runners: both work at the same time, and no job runs twice
 - Runners with different versions: each gets only jobs it can run

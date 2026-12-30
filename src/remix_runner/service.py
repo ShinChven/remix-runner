@@ -14,6 +14,8 @@ from .errors import RunnerError
 LABEL = "net.remix-studio.runner"
 # Between restarts after an error, so that a refused credential does not hammer the server.
 RESTART_SECONDS = 120
+# Set for the service: nobody sees a link it shows, so it ends without a credential and starts again later.
+MARK = "REMIX_RUNNER_SERVICE"
 
 
 def plist_path() -> Path:
@@ -26,7 +28,7 @@ def build() -> dict:
     return {
         "Label": LABEL,
         "ProgramArguments": [sys.executable, "-P", "-m", "remix_runner", "start"],
-        "EnvironmentVariables": kept,
+        "EnvironmentVariables": {**kept, MARK: "1"},
         "RunAtLoad": True,
         "KeepAlive": {"SuccessfulExit": False},
         "ThrottleInterval": RESTART_SECONDS,

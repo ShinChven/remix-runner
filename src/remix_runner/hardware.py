@@ -19,6 +19,10 @@ class Gpu:
     compute: tuple[int, int]
 
 
+def on_colab() -> bool:
+    return "COLAB_RELEASE_TAG" in os.environ
+
+
 def nvidia_gpu() -> Gpu | None:
     """The first NVIDIA GPU, or the first of CUDA_VISIBLE_DEVICES when that is set."""
     chosen = os.environ.get("CUDA_VISIBLE_DEVICES", "0").split(",")[0].strip()

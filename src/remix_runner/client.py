@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import ipaddress
+import secrets
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -14,11 +17,13 @@ import httpx
 from pydantic import ValidationError
 
 from . import __version__
+from .credentials import Credential
 from .errors import RunnerError
 from .protocol import (
     CompleteRequest,
     EventsRequest,
     FailRequest,
+    Hardware,
     HeartbeatReply,
     HeartbeatRequest,
     HeldTask,
@@ -30,6 +35,9 @@ from .protocol import (
 )
 
 SCOPE = "runner:work"
+# What every runner calls itself until it has a client ID of its own.
+APP_ID = "remix-runner"
+MIN_POLL_SECONDS = 1.0
 RENEW_TOKEN_SECONDS = 300
 CHUNK = 1024 * 1024
 
@@ -51,6 +59,12 @@ class Refused(RunnerError):
     code = "refused"
 
 
+class LinkExpired(RunnerError):
+    """Nobody answered in time. A new link can be shown."""
+
+    code = "link_expired"
+
+
 class ApiError(RunnerError):
     def __init__(self, status: int, code: str, message: str):
         super().__init__(message)
@@ -60,6 +74,17 @@ class ApiError(RunnerError):
 
 class Gone(ApiError):
     """The session or task is no longer this runner's."""
+
+
+@dataclass(frozen=True)
+class AuthorizationRequest:
+    """Waits for the user, who opens the link. Only the device code and the verifier get the credential."""
+
+    link: str
+    device_code: str = field(repr=False)
+    verifier: str = field(repr=False)
+    seconds: float
+    interval: float
 
 
 def is_local(host: str | None) -> bool:
@@ -92,7 +117,7 @@ def server_address(text: str) -> str:
 class Client:
     """Safe to use from several threads."""
 
-    def __init__(self, server: str, client_id: str, client_secret: str):
+    def __init__(self, server: str, client_id: str = "", client_secret: str = ""):
         self.server = server_address(server)
         self.client_id = client_id
         self._secret = client_secret
@@ -108,6 +133,50 @@ class Client:
         self._http.close()
         self._files.close()
 
+    # Getting a credential (the OAuth device flow, RFC 8628, with PKCE)
+
+    def start_authorization(self, name: str, installation_id: str, hardware: Hardware) -> AuthorizationRequest:
+        verifier = secrets.token_urlsafe(32)
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+        form = {"client_id": APP_ID, "scope": SCOPE, "code_challenge": challenge, "code_challenge_method": "S256",
+                "runner_name": name, "runner_version": __version__,
+                "installation_id": installation_id, "platform": hardware.platform, "device": hardware.device,
+                "memory_gb": str(hardware.memory_gb)}
+        response = self._send(self._http, "POST", f"{self.server}/authorize/device", data=form)
+        if response.status_code in (404, 405):
+            raise RunnerError(
+                f"{self.server} cannot authorize runners from a link yet. Update it, or add a runner in Connected apps "
+                "> Runners and run: remix-runner register --client-id ID")
+        body = self._json(response)
+        if not response.is_success:
+            raise RunnerError(f"The server refused this runner: {body.get('error_description') or body.get('error')}")
+        try:
+            # Always on the address the user gave, whatever the server calls itself.
+            page = urlsplit(str(body["verification_uri_complete"]))
+            interval = max(MIN_POLL_SECONDS, float(body.get("interval", 5)))
+            return AuthorizationRequest(f"{self.server}{page.path}?{page.query}", str(body["device_code"]), verifier,
+                                        float(body["expires_in"]), interval)
+        except (KeyError, TypeError, ValueError) as error:
+            raise self._not_a_server() from error
+
+    def collect_credential(self, request: AuthorizationRequest) -> tuple[Credential, float] | None:
+        """The credential and when it ends (0 for never), or None while the user has not answered yet."""
+        form = {"grant_type": "urn:ietf:params:oauth:grant-type:device_code", "client_id": APP_ID,
+                "device_code": request.device_code, "code_verifier": request.verifier}
+        response = self._send(self._http, "POST", f"{self.server}/token", data=form)
+        body = self._json(response)
+        if response.is_success:
+            try:
+                credential = Credential(self.server, str(body["client_id"]), str(body["client_secret"]))
+                return credential, float(body.get("client_secret_expires_at", 0))
+            except (KeyError, TypeError, ValueError) as error:
+                raise self._not_a_server() from error
+        if body.get("error") in ("authorization_pending", "slow_down"):
+            return None
+        if body.get("error") == "expired_token":
+            raise LinkExpired("The link has expired")
+        raise Refused(str(body.get("error_description") or "The server refused this runner"))
+
     # Sign-in
 
     def sign_in(self) -> None:
@@ -116,13 +185,16 @@ class Client:
                 "client_secret": self._secret, "scope": SCOPE}
         response = self._send(self._http, "POST", f"{self.server}/token", data=form)
         if response.status_code in (400, 401, 403):
-            raise Refused("The server refused this runner's client ID or secret. Run: remix-runner register")
+            try:
+                reason = str(response.json()["error_description"])
+            except (ValueError, KeyError, TypeError):
+                reason = "wrong client ID or secret"
+            raise Refused(f"The server refused this runner: {reason}. Run: remix-runner register")
         body = self._json(response)
         try:
             self._token, seconds = str(body["access_token"]), float(body["expires_in"])
         except (KeyError, TypeError, ValueError) as error:
-            raise RunnerError(f"{self.server} did not answer like a Remix Studio server that supports runners") \
-                from error
+            raise self._not_a_server() from error
         self._renew_at = time.monotonic() + max(seconds - RENEW_TOKEN_SECONDS, seconds / 2)
 
     def _bearer(self, refused: str | None = None) -> str:
@@ -266,8 +338,11 @@ class Client:
         except ValueError:
             body = None
         if not isinstance(body, dict):
-            raise RunnerError(f"{self.server} did not answer like a Remix Studio server that supports runners")
+            raise self._not_a_server()
         return body
+
+    def _not_a_server(self) -> RunnerError:
+        return RunnerError(f"{self.server} did not answer like a Remix Studio server that supports runners")
 
     def _parse(self, kind, response: httpx.Response):
         try:
