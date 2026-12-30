@@ -3,7 +3,10 @@
 import json
 import os
 import shutil
+import struct
 import subprocess
+import sys
+from types import SimpleNamespace
 
 import pytest
 from PIL import Image
@@ -111,6 +114,42 @@ def test_other_step_counts_are_refused(monkeypatch, tmp_path, cancel):
     request = GenerateRequest("a boat", 640, 352, 7, tmp_path / "out.mp4", steps=6)
     with pytest.raises(InvalidRequest, match="4 or 8 steps"):
         MODEL.generate(version("nf4-cuda"), tmp_path, request, lambda progress: None, cancel)
+
+
+def lora_file(path, notes, ranks=(128, 128)):
+    header = {"__metadata__": notes} if notes else {}
+    for number, rank in enumerate(ranks):
+        for part, shape in (("A", [rank, 64]), ("B", [64, rank])):
+            header[f"transformer_blocks.{number}.attn.to_q.lora_{part}.default.weight"] = {
+                "dtype": "BF16", "shape": shape, "data_offsets": [0, 0]}
+    text = json.dumps(header).encode()
+    path.write_bytes(struct.pack("<Q", len(text)) + text)
+    return str(path)
+
+
+# The notes of the real files: 8 for three of the Turbo LoRAs, 128 for start/end frames in 4 steps.
+@pytest.mark.parametrize("alpha, strength", [("8", 0.0625), ("128", 1.0)])
+def test_turbo_lora_is_loaded_at_the_strength_its_file_gives(monkeypatch, tmp_path, alpha, strength):
+    loaded = []
+    pipe = SimpleNamespace(dit="dit", load_lora=lambda module, config, **options: loaded.append((module, options)))
+    library = SimpleNamespace(
+        ModelConfig=lambda **settings: settings,
+        MiniMaxH3Pipeline=SimpleNamespace(from_pretrained=lambda **settings: pipe),
+    )
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(bfloat16="bf16"))
+    monkeypatch.setitem(sys.modules, "diffsynth", SimpleNamespace())
+    monkeypatch.setitem(sys.modules, "diffsynth.pipelines", SimpleNamespace())
+    monkeypatch.setitem(sys.modules, "diffsynth.pipelines.minimax_h3_audio_video", library)
+    paths = dict.fromkeys(("dit", "text", "video_vae", "audio_vae", "processor"), "file")
+    paths["lora"] = lora_file(tmp_path / "turbo.safetensors", {"alpha": alpha})
+    cuda_stage.load_pipeline(paths, {"text_encoder": "memory", "gpu_limit_gb": 20})
+    assert loaded == [("dit", {"alpha": strength, "hotload": True})]
+
+
+@pytest.mark.parametrize("notes, ranks", [(None, (128,)), ({"alpha": "8"}, (128, 64)), ({"alpha": "8"}, ())])
+def test_lora_without_a_clear_strength_is_refused(tmp_path, notes, ranks):
+    with pytest.raises(RuntimeError, match="turbo.safetensors does not say"):
+        cuda_stage.lora_strength(lora_file(tmp_path / "turbo.safetensors", notes, ranks))
 
 
 def test_memory_plan_keeps_the_text_encoder_in_memory_when_it_fits(tmp_path):
