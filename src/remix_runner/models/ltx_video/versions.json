@@ -1,0 +1,351 @@
+{
+  "files": {
+    "int8_transformer": {
+      "path": "transformer-distilled.safetensors",
+      "bytes": 20595255287,
+      "sha256": "e456f463414f3bd5651b001f5a6ef3eb84b6188097bbda1461db12ebb15a3241",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-8bit/resolve/1f421f1b0815bad927f318f1cc70623fb7d2ed0c/transformer-distilled.safetensors"
+      }
+    },
+    "int8_text_encoder": {
+      "path": "gemma4-12b-ltx-v1/model.safetensors",
+      "bytes": 12652453039,
+      "sha256": "f531be526702dd182bcfcb9e2072e401a669a3a10a6c6bc282f7ab5bc89467df",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-8bit/resolve/1f421f1b0815bad927f318f1cc70623fb7d2ed0c/gemma4-12b-ltx-v1/model.safetensors"
+      }
+    },
+    "connector": {
+      "path": "connector.safetensors",
+      "bytes": 6344495770,
+      "sha256": "028792ba757f509fef60b364a72976a86990930f29757f616a29149150476243",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-8bit/resolve/1f421f1b0815bad927f318f1cc70623fb7d2ed0c/connector.safetensors"
+      }
+    },
+    "vae_decoder": {
+      "path": "vae_decoder.safetensors",
+      "bytes": 814349515,
+      "sha256": "edcc3294126fc3ec9f11e83088cc39026b8efdce0fd17987f2c90661da2e0ddb",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-8bit/resolve/1f421f1b0815bad927f318f1cc70623fb7d2ed0c/vae_decoder.safetensors"
+      }
+    },
+    "vae_encoder": {
+      "path": "vae_encoder.safetensors",
+      "bytes": 637885335,
+      "sha256": "101970a6cdc83345fa591027d0e5106ae53a1b291220f76640b58c2177e407a5",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-8bit/resolve/1f421f1b0815bad927f318f1cc70623fb7d2ed0c/vae_encoder.safetensors"
+      }
+    },
+    "audio_vae": {
+      "path": "audio_vae.safetensors",
+      "bytes": 106509020,
+      "sha256": "d5cde5980a1e27c49188c6b1a17056ec5c06d333e5ecb66ef3e09d6e9e8cc011",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-8bit/resolve/1f421f1b0815bad927f318f1cc70623fb7d2ed0c/audio_vae.safetensors"
+      }
+    },
+    "vocoder": {
+      "path": "vocoder.safetensors",
+      "bytes": 258314115,
+      "sha256": "7316de9d2700a91497a833cb572ded629b0d2709b964917525acc22c7439a3f8",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-8bit/resolve/1f421f1b0815bad927f318f1cc70623fb7d2ed0c/vocoder.safetensors"
+      }
+    },
+    "config": {
+      "path": "config.json",
+      "bytes": 1039,
+      "sha256": "8a2b961cd343473ad73915dbca041a1257aca86807e36c4922dec97337333568",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-8bit/resolve/1f421f1b0815bad927f318f1cc70623fb7d2ed0c/config.json"
+      }
+    },
+    "embedded_config": {
+      "path": "embedded_config.json",
+      "bytes": 2529,
+      "sha256": "a59ff335d763109068ace8475d41038ef6d4d7841307dd25e9bb1dbe0d5b0757",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-8bit/resolve/1f421f1b0815bad927f318f1cc70623fb7d2ed0c/embedded_config.json"
+      }
+    },
+    "int8_quantize_config": {
+      "path": "quantize_config.json",
+      "bytes": 100,
+      "sha256": "aebe5755de31b1619d5d50b5f6fdc1e53123097505c328cfddb45b4ebc4e447b",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-8bit/resolve/1f421f1b0815bad927f318f1cc70623fb7d2ed0c/quantize_config.json"
+      }
+    },
+    "int8_split_model": {
+      "path": "split_model.json",
+      "bytes": 412,
+      "sha256": "8695da9776d85faa0edbe9c8f98e3afb3ab7b98e04f2ae52afad932f64228b18",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-8bit/resolve/1f421f1b0815bad927f318f1cc70623fb7d2ed0c/split_model.json"
+      }
+    },
+    "int8_text_config": {
+      "path": "gemma4-12b-ltx-v1/config.json",
+      "bytes": 4438,
+      "sha256": "7c2a53e2a3a01e45d348d9a2aa4b2b83ae6238bcf5d0936fd40f01b1d0a68005",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-8bit/resolve/1f421f1b0815bad927f318f1cc70623fb7d2ed0c/gemma4-12b-ltx-v1/config.json"
+      }
+    },
+    "text_generation_config": {
+      "path": "gemma4-12b-ltx-v1/generation_config.json",
+      "bytes": 255,
+      "sha256": "c70f87dc2995fc43406c0bcfb41b69c6d31c2d0c033fa09e536ffabc091ae24c",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-8bit/resolve/1f421f1b0815bad927f318f1cc70623fb7d2ed0c/gemma4-12b-ltx-v1/generation_config.json"
+      }
+    },
+    "text_processor_config": {
+      "path": "gemma4-12b-ltx-v1/processor_config.json",
+      "bytes": 1382,
+      "sha256": "6b938e76555b3e9946890770e1abcd442a4718f34041a58e8139dc8ad34545c9",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-8bit/resolve/1f421f1b0815bad927f318f1cc70623fb7d2ed0c/gemma4-12b-ltx-v1/processor_config.json"
+      }
+    },
+    "chat_template": {
+      "path": "gemma4-12b-ltx-v1/chat_template.jinja",
+      "bytes": 18683,
+      "sha256": "ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-8bit/resolve/1f421f1b0815bad927f318f1cc70623fb7d2ed0c/gemma4-12b-ltx-v1/chat_template.jinja"
+      }
+    },
+    "tokenizer": {
+      "path": "gemma4-12b-ltx-v1/tokenizer.json",
+      "bytes": 32169626,
+      "sha256": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-8bit/resolve/1f421f1b0815bad927f318f1cc70623fb7d2ed0c/gemma4-12b-ltx-v1/tokenizer.json"
+      }
+    },
+    "tokenizer_config": {
+      "path": "gemma4-12b-ltx-v1/tokenizer_config.json",
+      "bytes": 3736,
+      "sha256": "794a39f8330ce05020774c70c091225bc5f031b9cacf41fc20e52eb54b4b52d8",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-8bit/resolve/1f421f1b0815bad927f318f1cc70623fb7d2ed0c/gemma4-12b-ltx-v1/tokenizer_config.json"
+      }
+    },
+    "license": {
+      "path": "LICENSE.md",
+      "bytes": 30938,
+      "sha256": "4e7dd26d9c9294e1e0549587505dcf4ba40c7c82c50850559f846f92245f6120",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-8bit/resolve/1f421f1b0815bad927f318f1cc70623fb7d2ed0c/LICENSE.md"
+      }
+    },
+    "diffusion_decoder": {
+      "path": "vae_diffusion_decoder.safetensors",
+      "bytes": 834318910,
+      "sha256": "fd375f506e806d15bfc965b604204e976a1f698effd164cf4b608e76551a5362",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-8bit/resolve/1f421f1b0815bad927f318f1cc70623fb7d2ed0c/vae_diffusion_decoder.safetensors"
+      }
+    },
+    "int4_transformer": {
+      "path": "transformer-distilled.safetensors",
+      "bytes": 11320068903,
+      "sha256": "de348de0c038e7d430fbae6ebccf2badcfd861088a64ab20f3851cdbde2af635",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-4bit/resolve/e8f8c97cd6e4ff9c997e0d382c027ad9b61776bb/transformer-distilled.safetensors"
+      }
+    },
+    "int4_text_encoder": {
+      "path": "gemma4-12b-ltx-v1/model.safetensors",
+      "bytes": 6699162168,
+      "sha256": "be2d3f3d7f13b61a6ab391981b2c8c98f99135edfbde6adcae32d81f155744dd",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-4bit/resolve/e8f8c97cd6e4ff9c997e0d382c027ad9b61776bb/gemma4-12b-ltx-v1/model.safetensors"
+      }
+    },
+    "int4_quantize_config": {
+      "path": "quantize_config.json",
+      "bytes": 100,
+      "sha256": "473aec38f34570fe7379d337e00fa191240cd9578da17df1f55df247b735012f",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-4bit/resolve/e8f8c97cd6e4ff9c997e0d382c027ad9b61776bb/quantize_config.json"
+      }
+    },
+    "int4_split_model": {
+      "path": "split_model.json",
+      "bytes": 412,
+      "sha256": "9bf609bb903f121487469216b48cf413f6d6c0eb9256e8883f8d78d1d7ffd178",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-4bit/resolve/e8f8c97cd6e4ff9c997e0d382c027ad9b61776bb/split_model.json"
+      }
+    },
+    "int4_text_config": {
+      "path": "gemma4-12b-ltx-v1/config.json",
+      "bytes": 4438,
+      "sha256": "3e1cdcf5ee33ef59245b769e6077e7f68a88ff5ea47e3910310303fa36c4918a",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-4bit/resolve/e8f8c97cd6e4ff9c997e0d382c027ad9b61776bb/gemma4-12b-ltx-v1/config.json"
+      }
+    },
+    "engine": {
+      "path": "engine/mlx-serve-bin-macos-arm64.tar.gz",
+      "bytes": 135698319,
+      "sha256": "0fc4cddd1fdb2ec8735685be384a15e49909de6186fb05c8b172ffdd93635fdf",
+      "sources": {
+        "github": "https://github.com/ddalcu/mlx-serve/releases/download/v26.12.6/mlx-serve-bin-macos-arm64.tar.gz"
+      }
+    },
+    "cuda_dit": {
+      "path": "diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+      "bytes": 21504034224,
+      "sha256": "c4279eeff115cbeaca494bd2183e7d768c38fe85a184dc6afbb7159157c44334",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Lightricks/LTX-2.5/resolve/4b205d041cd006b4b268e5edfd19cdbcaed6732f/diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      }
+    },
+    "cuda_text": {
+      "path": "text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors",
+      "bytes": 15372969374,
+      "sha256": "6ce688a0aa98a5fa36a9f1e6c3f42152a498cc2b53ee8c15674c64244f91487f",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Lightricks/LTX-2.5/resolve/a14f34a9a04bc0adf394b608773c94899cd9723b/text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors"
+      }
+    },
+    "cuda_video_vae": {
+      "path": "vae/ltx-2.5-video-vae-conv-bf16.safetensors",
+      "bytes": 1452269922,
+      "sha256": "685b06ee3d9b2039647698fc4ea33175112462fc374e2777312c907897dfce8d",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Lightricks/LTX-2.5/resolve/65c57ea625e4b1da955f35f5a7d379c067554811/vae/ltx-2.5-video-vae-conv-bf16.safetensors"
+      }
+    },
+    "cuda_audio_vae": {
+      "path": "vae/ltx-2.5-audio-vae-bf16.safetensors",
+      "bytes": 364866540,
+      "sha256": "c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Lightricks/LTX-2.5/resolve/5a5da253b8bd7ae649a8c7acdec41e6c1a1cffda/vae/ltx-2.5-audio-vae-bf16.safetensors"
+      }
+    },
+    "cuda_upscaler": {
+      "path": "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+      "bytes": 995778752,
+      "sha256": "eb5a71fe4068ee87ccdb1c3aa635e547ca76bd2d30ae20ae889f2c325c0677e8",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Lightricks/LTX-2.5/resolve/4a7b2baed1b4366885c3c47f8208c0a78a85ddfa/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors"
+      }
+    },
+    "cuda_text_projection": {
+      "path": "text_encoder_post_modules.safetensors",
+      "bytes": 6344492752,
+      "sha256": "951b6f355a98234c3e4d2eee0d3339fc6d317f3691e6145c992d84545adc2e0d",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/DiffSynth-Studio/LTX-2.5-Repackage/resolve/c790208cd80b510cd190bd7f8b7abf2454946a6f/text_encoder_post_modules.safetensors",
+        "huggingface": "https://huggingface.co/DiffSynth-Studio/LTX-2.5-Repackage/resolve/2da288df019465ea8363f4ba2acc10026a59448e/text_encoder_post_modules.safetensors"
+      }
+    },
+    "cuda_tokenizer": {
+      "path": "tokenizer/tokenizer.json",
+      "bytes": 32169626,
+      "sha256": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/DiffSynth-Studio/LTX-2.5-Repackage/resolve/c790208cd80b510cd190bd7f8b7abf2454946a6f/tokenizer/tokenizer.json",
+        "huggingface": "https://huggingface.co/DiffSynth-Studio/LTX-2.5-Repackage/resolve/2da288df019465ea8363f4ba2acc10026a59448e/tokenizer/tokenizer.json"
+      }
+    },
+    "cuda_tokenizer_config": {
+      "path": "tokenizer/tokenizer_config.json",
+      "bytes": 2749,
+      "sha256": "2440d3d0e82adc20d849630ff13c008d852b2e41545a785bb1deb449c9cbac68",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/DiffSynth-Studio/LTX-2.5-Repackage/resolve/c790208cd80b510cd190bd7f8b7abf2454946a6f/tokenizer/tokenizer_config.json",
+        "huggingface": "https://huggingface.co/DiffSynth-Studio/LTX-2.5-Repackage/resolve/2da288df019465ea8363f4ba2acc10026a59448e/tokenizer/tokenizer_config.json"
+      }
+    }
+  },
+  "versions": {
+    "int8": {
+      "name": "LTX-2.5 Video, INT8 (Apple Silicon)",
+      "backend": "mlx",
+      "revision": "mlx-serve-26.12.6",
+      "platform": "macos-arm64",
+      "min_memory_gb": 64,
+      "experimental": true,
+      "files": [
+        "int8_transformer",
+        "int8_text_encoder",
+        "connector",
+        "vae_decoder",
+        "diffusion_decoder",
+        "vae_encoder",
+        "audio_vae",
+        "vocoder",
+        "config",
+        "embedded_config",
+        "int8_quantize_config",
+        "int8_split_model",
+        "int8_text_config",
+        "text_generation_config",
+        "text_processor_config",
+        "chat_template",
+        "tokenizer",
+        "tokenizer_config",
+        "license",
+        "engine"
+      ]
+    },
+    "int4": {
+      "name": "LTX-2.5 Video, INT4 (Apple Silicon)",
+      "backend": "mlx",
+      "revision": "mlx-serve-26.12.6",
+      "platform": "macos-arm64",
+      "min_memory_gb": 48,
+      "experimental": true,
+      "files": [
+        "int4_transformer",
+        "int4_text_encoder",
+        "connector",
+        "vae_decoder",
+        "vae_encoder",
+        "audio_vae",
+        "vocoder",
+        "config",
+        "embedded_config",
+        "int4_quantize_config",
+        "int4_split_model",
+        "int4_text_config",
+        "text_generation_config",
+        "text_processor_config",
+        "chat_template",
+        "tokenizer",
+        "tokenizer_config",
+        "license",
+        "engine"
+      ]
+    },
+    "int8-cuda": {
+      "name": "LTX-2.5 Video, INT8 (NVIDIA)",
+      "backend": "cuda",
+      "revision": "diffsynth-2.2.5",
+      "platform": "linux-x86_64",
+      "min_memory_gb": 30,
+      "experimental": true,
+      "files": [
+        "cuda_dit",
+        "cuda_text",
+        "cuda_tokenizer_config",
+        "cuda_tokenizer",
+        "cuda_text_projection",
+        "cuda_video_vae",
+        "cuda_audio_vae",
+        "cuda_upscaler",
+        "license"
+      ]
+    }
+  }
+}

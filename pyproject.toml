@@ -26,6 +26,9 @@ cuda = [
     "bitsandbytes==0.51.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
     "comfy-kitchen==0.2.45; sys_platform == 'linux' and platform_machine == 'x86_64'",
     "imageio-ffmpeg; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    # What the LTX video pipeline imports, and the library does not ask for itself.
+    "av; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "torchaudio; sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 
 [project.scripts]
@@ -46,6 +49,7 @@ explicit = true
 [tool.uv.sources]
 torch = { index = "pytorch-cu129" }
 torchvision = { index = "pytorch-cu129" }
+torchaudio = { index = "pytorch-cu129" }
 
 [build-system]
 requires = ["hatchling"]

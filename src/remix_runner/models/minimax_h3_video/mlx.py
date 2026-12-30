@@ -37,7 +37,7 @@ def find_ffmpeg() -> str | None:
 
 def stage_environment(work: Path) -> dict[str, str]:
     # The engine reads variables that change how it renders, and writes logs to the home folder.
-    env = {key: value for key, value in os.environ.items() if not key.startswith(("MLX_", "H3_", "PYTHON"))}
+    env = {key: value for key, value in os.environ.items() if not key.startswith(("MLX_", "H3_", "LTX_", "PYTHON"))}
     return {**env, "HOME": str(work)}
 
 
@@ -58,6 +58,18 @@ def generate(
     if steps not in STEPS:
         raise InvalidRequest(f"The model makes a clip in {', '.join(map(str, sorted(STEPS)))} steps, not {steps}")
     check_clip(request.width, request.height, duration)
+    return run_engine(
+        version, files, request, progress, cancel, ffmpeg=ffmpeg, frames=frames, duration=duration,
+        body={"num_frames": frames_to_render(duration), "steps": steps},
+        stall_seconds=stall_seconds(request, duration),
+    )
+
+
+def run_engine(
+    version: Version, files: Path, request: GenerateRequest, progress: ProgressCallback, cancel: threading.Event,
+    *, ffmpeg: str, frames: dict[str, Path], duration: int, body: dict, stall_seconds: float,
+) -> GenerateResult:
+    """Make one checked clip with mlx-serve. `body` holds what is the model's own in the request to it."""
     engine = next(item.path for item in version.files if item.path.startswith("engine/"))
     seconds: dict[Stage, float] = {}
     current: Stage | None = None
@@ -85,7 +97,7 @@ def generate(
             "engine": str(files / engine), "model": str(files), "ffmpeg": ffmpeg, "fps": FPS, "duration": duration,
             "body": {
                 "prompt": request.prompt, "width": request.width, "height": request.height, "seed": request.seed,
-                "num_frames": frames_to_render(duration), "steps": steps, "stream": True,
+                "stream": True, **body,
             },
             "references": [str(as_png(path, work / f"reference-{number}.png"))
                            for number, path in enumerate(request.references, 1)],
@@ -96,7 +108,7 @@ def generate(
         }))
         run_stage(
             [sys.executable, "-P", "-m", f"{__package__}.stage", str(work)],
-            name="video", env=stage_environment(work), cancel=cancel, stall_seconds=stall_seconds(request, duration),
+            name="video", env=stage_environment(work), cancel=cancel, stall_seconds=stall_seconds,
             on_message=on_message, redact=(request.prompt,),
         )
         enter(None)

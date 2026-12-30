@@ -11,11 +11,12 @@ import shutil
 import sys
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 from ...errors import GenerationFailed, InvalidRequest, ModelNotReady
-from ...hardware import detect, nvidia_gpu
+from ...hardware import Gpu, detect, nvidia_gpu
 from ...logs import event
 from ...protocol import Hardware, Stage
 from ..base import GenerateRequest, GenerateResult, Progress, ProgressCallback, Version
@@ -37,16 +38,16 @@ class Precision:
     min_gpu_gb: float
     # The oldest compute capability: 7.5 is Turing (T4, RTX 20), 8.0 is Ampere (A100, RTX 30).
     min_compute: tuple[int, int]
-    # What reads the packed weights.
-    needs: str
+    # The packages it uses beside the library, such as what reads the packed weights.
+    needs: tuple[str, ...]
 
 
 PRECISIONS = {
-    "nf4": Precision(7.5, (7, 5), "bitsandbytes"),
-    "fp8": Precision(11, (7, 5), "comfy-kitchen"),
-    "int8": Precision(11, (8, 0), "comfy-kitchen"),
-    "int8-full": Precision(15, (8, 0), "comfy-kitchen"),
-    "bf16": Precision(22, (7, 5), "comfy-kitchen"),
+    "nf4": Precision(7.5, (7, 5), ("bitsandbytes",)),
+    "fp8": Precision(11, (7, 5), ("comfy-kitchen",)),
+    "int8": Precision(11, (8, 0), ("comfy-kitchen",)),
+    "int8-full": Precision(15, (8, 0), ("comfy-kitchen",)),
+    "bf16": Precision(22, (7, 5), ("comfy-kitchen",)),
 }
 
 
@@ -57,7 +58,8 @@ def precision_of(version: Version) -> str:
 def library_problem(precision: Precision) -> str | None:
     try:
         found = importlib.metadata.version(LIBRARY)
-        importlib.metadata.version(precision.needs)
+        for package in precision.needs:
+            importlib.metadata.version(package)
     except importlib.metadata.PackageNotFoundError as error:
         return f"{error.name} is not installed. {INSTALL}"
     if found != LIBRARY_VERSION:
@@ -66,12 +68,15 @@ def library_problem(precision: Precision) -> str | None:
 
 
 def check_machine(version: Version, hardware: Hardware) -> list[str]:
+    return machine_problems(version, hardware, PRECISIONS[precision_of(version)])
+
+
+def machine_problems(version: Version, hardware: Hardware, precision: Precision) -> list[str]:
     if hardware.platform != version.platform:
         return [f"It needs {version.platform} with an NVIDIA GPU, but this machine is {hardware.platform}"]
     gpu = nvidia_gpu()
     if gpu is None:
         return ["It needs an NVIDIA GPU, but nvidia-smi found none"]
-    precision = PRECISIONS[precision_of(version)]
     problems = []
     if gpu.compute < precision.min_compute:
         needed, has = (".".join(map(str, compute)) for compute in (precision.min_compute, gpu.compute))
@@ -141,6 +146,33 @@ def generate(
         raise ModelNotReady("The NVIDIA GPU is gone: nvidia-smi found none")
     paths = model_paths(version, files)
     paths["lora"] = paths.pop("loras")[steps]
+
+    def job(work: Path) -> dict:
+        return {
+            "num_frames": frames_to_render(duration), "duration": duration, "fps": FPS, "steps": steps,
+            "flow_shift": FLOW_SHIFT, "paths": paths, "keyframes": keyframes(frames, request, work),
+            "references": [str(as_png(path, work / f"reference-{number}.png"))
+                           for number, path in enumerate(request.references, 1)],
+            "plan": memory_plan(paths, gpu.memory_gb, detect().memory_gb, takes_frames(version.id)),
+        }
+
+    return run_gpu(request, progress, cancel, gpu, stage=f"{__package__}.cuda_stage", job=job,
+                   stall_seconds=stall_seconds(request, duration))
+
+
+def keyframes(frames: dict[str, Path], request: GenerateRequest, work: Path) -> list[tuple[int, str]]:
+    """The start and end frame as (frame number, PNG in the shape of the video)."""
+    return [
+        (index, str(as_png(frames[field], work / f"{field}.png", (request.width, request.height))))
+        for index, field in ((0, "first_frame_image"), (-1, "last_frame_image")) if field in frames
+    ]
+
+
+def run_gpu(
+    request: GenerateRequest, progress: ProgressCallback, cancel: threading.Event, gpu: Gpu,
+    *, stage: str, job: Callable[[Path], dict], stall_seconds: float,
+) -> GenerateResult:
+    """Make one checked clip in the module `stage`. `job` prepares what it needs beside the request itself."""
     began: list[tuple[Stage, float]] = []
 
     def on_message(message: dict) -> None:
@@ -152,22 +184,14 @@ def generate(
             event("video finished", peak_gpu_gb=round(message["peak_gpu_bytes"] / 1e9, 2))
 
     with work_folder() as work:
-        keyframes = [
-            (index, str(as_png(frames[field], work / f"{field}.png", (request.width, request.height))))
-            for index, field in ((0, "first_frame_image"), (-1, "last_frame_image")) if field in frames
-        ]
         (work / "request.json").write_text(json.dumps({
             "prompt": request.prompt, "width": request.width, "height": request.height, "seed": request.seed,
-            "num_frames": frames_to_render(duration), "duration": duration, "fps": FPS, "steps": steps,
-            "flow_shift": FLOW_SHIFT, "paths": paths, "keyframes": keyframes,
-            "references": [str(as_png(path, work / f"reference-{number}.png"))
-                           for number, path in enumerate(request.references, 1)],
-            "plan": memory_plan(paths, gpu.memory_gb, detect().memory_gb, takes_frames(version.id)),
+            **job(work),
         }))
         run_stage(
-            [sys.executable, "-P", "-m", f"{__package__}.cuda_stage", str(work)],
+            [sys.executable, "-P", "-m", stage, str(work)],
             name="GPU", env=stage_environment(gpu), cancel=cancel,
-            stall_seconds=stall_seconds(request, duration), on_message=on_message, redact=(request.prompt,),
+            stall_seconds=stall_seconds, on_message=on_message, redact=(request.prompt,),
         )
         ends = [at for _, at in began[1:]] + [time.monotonic()]
         partial = request.output.with_name(f".{request.output.name}.part")
