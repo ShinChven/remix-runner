@@ -46,7 +46,7 @@ def main(work: Path) -> None:
     with log.open("wb") as out:
         engine = subprocess.Popen(
             [str(program), "--model", asked["model"], "--serve", "--host", "127.0.0.1", "--port", str(port),
-             "--no-plugins"],
+             "--no-plugins", "--timeout", "0"],
             stdin=subprocess.DEVNULL, stdout=out, stderr=out,
         )
     try:

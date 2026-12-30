@@ -9,26 +9,43 @@ from ..base import Version
 MAX_REFERENCES = 9
 FPS = 24
 
-# Both sides are on the model's 32-pixel grid, so the ratios are close but not exact.
-_LANDSCAPE = {
-    "16:9": {"360p": (640, 352), "480p": (832, 480)},
-    "4:3": {"360p": (544, 416), "480p": (736, 544)},
-    "1:1": {"360p": (480, 480), "480p": (640, 640)},
-}
-ASPECT_RATIOS = ("16:9", "9:16", "4:3", "3:4", "1:1")
-RESOLUTIONS = ("360p", "480p")
-DURATIONS = (3, 5, 8, 10)
+GRID = 32
+# mlx-serve sends the frames uncompressed, and refuses a clip above this.
+MAX_CLIP_BYTES = 768 * 1024 * 1024
+
+ASPECT_RATIOS = (
+    "16:9", "9:16", "1:1", "5:4", "4:5", "4:3", "3:4", "3:2", "2:3", "2:1", "1:2", "21:9", "9:21", "3:1", "1:3",
+)
+# The first of each is the default. 768p is the size the model is made for. Names give the short side.
+RESOLUTIONS = ("768p", "360p", "480p", "540p", "720p", "1080p", "1440p")
+DURATIONS = (5, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
+# The step counts the model was trained for.
+STEPS = (6, 4, 8)
 
 
 def output_size(aspect_ratio: str, resolution: str) -> tuple[int, int]:
+    """Both sides are on the model's 32-pixel grid, so the ratios are close but not exact."""
     if aspect_ratio not in ASPECT_RATIOS:
         raise InvalidRequest(f"Unknown aspect ratio '{aspect_ratio}'. Use {', '.join(ASPECT_RATIOS)}")
     if resolution not in RESOLUTIONS:
         raise InvalidRequest(f"Unknown resolution '{resolution}'. Use {', '.join(RESOLUTIONS)}")
-    if aspect_ratio in _LANDSCAPE:
-        return _LANDSCAPE[aspect_ratio][resolution]
-    width, height = _LANDSCAPE[":".join(reversed(aspect_ratio.split(":")))][resolution]
-    return height, width
+    across, down = map(int, aspect_ratio.split(":"))
+    side = int(resolution.removesuffix("p"))
+    short = round(side / GRID) * GRID
+    long = side * max(across, down) // min(across, down) // GRID * GRID
+    long = max(long, short)
+    return (long, short) if across >= down else (short, long)
+
+
+def check_clip(width: int, height: int, seconds: int) -> None:
+    """Refuse at once what mlx-serve would refuse, and say what does fit."""
+    def fits(length: int) -> bool:
+        return width * height * 3 * frames_to_render(length) <= MAX_CLIP_BYTES
+
+    if not fits(seconds):
+        longest = max((length for length in DURATIONS if fits(length)), default=0)
+        raise InvalidRequest(f"mlx-serve cannot return {seconds} seconds at {width}x{height}. "
+                             f"The longest clip at this size is {longest} seconds")
 
 
 def frames_to_render(seconds: int) -> int:
