@@ -22,6 +22,10 @@ cuda = [
     "cupy-cuda12x==14.3.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
     "torch==2.13.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
     "torchvision; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    # What the video versions add: NF4 weights, ComfyUI's INT8 and FP8 weights, and ffmpeg.
+    "bitsandbytes==0.51.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "comfy-kitchen==0.2.45; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "imageio-ffmpeg; sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 
 [project.scripts]

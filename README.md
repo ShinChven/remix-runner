@@ -4,13 +4,14 @@ Runs open image and video models on your own computer for [Remix Studio](https:/
 You start a job in Remix Studio, your computer makes the image or video, and it lands in the project's album.
 The computer only makes outgoing connections, so nothing needs to be opened to the internet.
 
-| Model version | Runs on | Size | State |
-|---|---|---|---|
-| `minimax-h3-image@int8` | Mac with Apple Silicon | 49.3 GB | Tested on an M1 Max with 64 GB |
-| `minimax-h3-image@bf16` | Mac with Apple Silicon | 92.9 GB | Experimental, not run yet |
-| `minimax-h3-video@flash-int8` | Mac with Apple Silicon | 37.4 GB | Experimental, see [Make videos](#make-videos-on-a-mac) |
-| `minimax-h3-video@flash-frames-int8` | Mac with Apple Silicon | 36.4 GB | Experimental, start and end frame, see [Start and end frames](#start-and-end-frames) |
-| `minimax-h3-image@int8-cuda` | Linux with an NVIDIA GPU | 47.5 GB | Experimental, only a small image made on Colab so far |
+| Model version | Runs on | GPU memory | System RAM, at least | Download | State |
+|---|---|---|---|---|---|
+| `minimax-h3-image@int8` | Mac with Apple Silicon | Shared | 16 GB | 49.3 GB | Tested on an M1 Max with 64 GB |
+| `minimax-h3-image@bf16` | Mac with Apple Silicon | Shared | 32 GB | 92.9 GB | Experimental, not run yet |
+| `minimax-h3-video@flash-int8` | Mac with Apple Silicon | Shared | 48 GB | 37.4 GB | Experimental, see [Make videos](#make-videos-on-a-mac) |
+| `minimax-h3-video@flash-frames-int8` | Mac with Apple Silicon | Shared | 48 GB | 36.4 GB | Experimental, start and end frame, see [Start and end frames](#start-and-end-frames) |
+| `minimax-h3-image@int8-cuda` | Linux with an NVIDIA GPU | 24 GB | 30 GB | 47.5 GB | Experimental, only a small image made on Colab so far |
+| `minimax-h3-video@…-cuda` | Linux with an NVIDIA GPU | 8 to 24 GB | 24 to 56 GB | 30.5 to 81.2 GB | Experimental, never run, see [Make videos on NVIDIA](#make-videos-on-nvidia) |
 
 ## Set up on a Mac
 
@@ -111,6 +112,52 @@ remix-runner run-local --model minimax-h3-video@flash-frames-int8 --first-frame 
 ```
 
 On an M1 Max with 64 GB, a 5-second 640x352 clip with 4 steps took 5 min 10 s and 21.8 GB of memory.
+
+## Make videos on NVIDIA
+
+**None of these versions has run on a real GPU yet.** The files and the code are checked against the model
+library without one, so expect problems, and treat every memory figure below as an estimate. They make clips
+of 1 to 15 seconds with sound on Linux (WSL2 is untested; Windows itself is not supported).
+
+Every precision comes in two versions: `<name>-cuda` takes up to 9 reference images, and `frames-<name>-cuda`
+takes a start frame, an end frame or both. Both also work from a prompt alone.
+
+| Name | GPU memory | Compute capability | System RAM, at least | System RAM, recommended | Download |
+|---|---|---|---|---|---|
+| `nf4` | 8 GB or more | 7.5 | 24 GB | 36 GB | 30.5 GB |
+| `fp8` | 12 GB or more | 7.5 | 40 GB | 64 GB | 61.9 GB |
+| `int8` | 12 GB or more | 8.0 | 40 GB | 64 GB | 61.9 GB |
+| `int8-full` | 16 GB or more | 8.0 | 48 GB | 80 GB | 75.0 GB |
+| `bf16` | 24 GB or more | 7.5 | 56 GB | 96 GB | 81.2 GB |
+
+With less than the recommended RAM, the text encoder is read from disk for every job, which is slower.
+`nf4` is the smallest and loses the most quality. `bf16` keeps the video model unpacked, with an INT8 text
+encoder. `int8-full` is the unpruned model. Installing both versions of one name takes less than twice the
+download, because they share files. Leave a few GB of disk free beside the download.
+
+Which to try first:
+
+| Your GPU | Try |
+|---|---|
+| RTX 3060 Ti, 3070, 4060 (8 GB) | `nf4` |
+| RTX 3080, 2080 Ti (10 or 11 GB) | `nf4` |
+| RTX 3060 12 GB, 4070, 5070 | `int8`, or `nf4` if it runs out of memory |
+| Tesla T4, RTX 2000 series with 16 GB | `nf4` or `fp8` |
+| RTX 4060 Ti 16 GB, 4080, 5070 Ti, 5080 | `int8` |
+| RTX 3090, 4090, L4 (24 GB) | `int8`, then `int8-full` |
+| RTX 5090, A100, L40, H100, RTX PRO 6000 | `int8-full` or `bf16` |
+
+GTX cards and V100 are too old for the PyTorch build used here.
+
+```bash
+uv sync --extra cuda --no-dev
+uv run --no-sync remix-runner models deploy minimax-h3-video@frames-int8-cuda
+```
+
+A card or machine that is too small is refused before anything is downloaded. The versions use the Turbo
+LoRAs from [lightx2v](https://huggingface.co/lightx2v/Minimax-h3-Turbo), in 8 steps by default or 4 with
+`run-local --steps 4`. They are not the same weights as the Mac's Flash model, so results differ. Start with a
+short, small clip: large sizes and long clips may not fit on small cards.
 
 ## Set up on Google Colab
 

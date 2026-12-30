@@ -5,7 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from ..base import Model, load_versions
-from . import manifest, mlx
+from . import cuda, manifest, mlx
+
+BACKENDS = {"mlx": mlx, "cuda": cuda}
 
 
 class MiniMaxH3Video(Model):
@@ -18,13 +20,13 @@ class MiniMaxH3Video(Model):
         return manifest.build(version)
 
     def check_machine(self, version, hardware):
-        return mlx.check_machine(version, hardware)
+        return BACKENDS[version.backend].check_machine(version, hardware)
 
     def output_size(self, aspect_ratio, size):
         return manifest.output_size(aspect_ratio, size)
 
     def generate(self, version, files, request, progress, cancel):
-        return mlx.generate(version, files, request, progress, cancel)
+        return BACKENDS[version.backend].generate(version, files, request, progress, cancel)
 
 
 MODEL = MiniMaxH3Video()
