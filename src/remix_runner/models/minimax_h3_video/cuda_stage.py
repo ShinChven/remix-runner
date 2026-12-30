@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import struct
 import subprocess
 import sys
 import wave
@@ -22,12 +23,26 @@ def check_hooks() -> None:
         library.MiniMaxH3Pipeline.__call__: {
             "prompt", "height", "width", "num_frames", "num_inference_steps", "seed", "flow_shift",
             "keyframes", "keyframe_indices", "references", "progress_bar_cmd"},
-        library.MiniMaxH3Pipeline.load_lora: {"module", "lora_config", "hotload"},
+        library.MiniMaxH3Pipeline.load_lora: {"module", "lora_config", "alpha", "hotload"},
         library.ModelConfig: {"path", "offload_device", "computation_dtype"},
     }
     for function, names in expected.items():
         if missing := names - set(inspect.signature(function).parameters):
             raise RuntimeError(f"DiffSynth-Studio changed {function.__qualname__}: no {', '.join(sorted(missing))}")
+
+
+def lora_strength(path: str) -> float:
+    """How strongly a LoRA was made to be applied: alpha / rank, from the header of its file.
+
+    The library reads alpha only where it is stored as a layer. The Turbo LoRAs keep it in the file's notes.
+    """
+    with open(path, "rb") as file:
+        header = json.loads(file.read(struct.unpack("<Q", file.read(8))[0]))
+    alpha = header.pop("__metadata__", {}).get("alpha")
+    ranks = {entry["shape"][0] for name, entry in header.items() if ".lora_A." in name}
+    if alpha is None or len(ranks) != 1:
+        raise RuntimeError(f"{Path(path).name} does not say how strongly to apply it")
+    return float(alpha) / ranks.pop()
 
 
 def load_pipeline(paths: dict, plan: dict):
@@ -50,7 +65,7 @@ def load_pipeline(paths: dict, plan: dict):
         vram_limit=plan["gpu_limit_gb"],
     )
     # Packed weights cannot take a LoRA merged into them, so it is applied while they run.
-    pipe.load_lora(pipe.dit, ModelConfig(path=paths["lora"]), hotload=True)
+    pipe.load_lora(pipe.dit, ModelConfig(path=paths["lora"]), alpha=lora_strength(paths["lora"]), hotload=True)
     return pipe
 
 
