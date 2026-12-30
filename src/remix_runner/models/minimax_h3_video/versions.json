@@ -119,6 +119,339 @@
       "sources": {
         "huggingface": "https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-FL2VA-MLX-Serve-8bit/resolve/f34a0ec495ecd05390b21f8a589d3ce86f6982e4/config.json"
       }
+    },
+    "cuda_nf4_text": {
+      "path": "minimax-h3-text-encoder-nf4.safetensors",
+      "bytes": 15324775807,
+      "sha256": "0964f0634856e68522aa64b801afcd31b4e878619eff21a82324e2cd61690f13",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/DiffSynth-Studio/MiniMax-H3-NF4/resolve/7b12021c3f1c91473f428db91c8c2ed0e7cb6a66/minimax-h3-text-encoder-nf4.safetensors",
+        "huggingface": "https://huggingface.co/DiffSynth-Studio/MiniMax-H3-NF4/resolve/363fdc8fbd7ae55f5b9e7fb87cf3d508df28ee0d/minimax-h3-text-encoder-nf4.safetensors"
+      }
+    },
+    "cuda_nf4_video_vae": {
+      "path": "video_vae_nf4.safetensors",
+      "bytes": 1613201536,
+      "sha256": "6d0cb4ff02ebb74cc6bca40018e6efae5082ccd7eb066fa1263098c6dbf8f6f1",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/DiffSynth-Studio/MiniMax-H3-NF4/resolve/8b6598b0231d334a989ecc860617014d04b597ff/video_vae_nf4.safetensors",
+        "huggingface": "https://huggingface.co/DiffSynth-Studio/MiniMax-H3-NF4/resolve/363fdc8fbd7ae55f5b9e7fb87cf3d508df28ee0d/video_vae_nf4.safetensors"
+      }
+    },
+    "cuda_nf4_audio_vae": {
+      "path": "audio_vae_nf4.safetensors",
+      "bytes": 284004112,
+      "sha256": "759662130ba3618b7f196da8f983f857a1f1ec6af8110d657796d9792c0d64e5",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/DiffSynth-Studio/MiniMax-H3-NF4/resolve/af7d6a1ea79361997d94b9ebb868419a4d2bafe9/audio_vae_nf4.safetensors",
+        "huggingface": "https://huggingface.co/DiffSynth-Studio/MiniMax-H3-NF4/resolve/363fdc8fbd7ae55f5b9e7fb87cf3d508df28ee0d/audio_vae_nf4.safetensors"
+      }
+    },
+    "cuda_int8_text": {
+      "path": "text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+      "bytes": 27141342152,
+      "sha256": "bc2ced0fbea64757fa9acddccfc0b3f4819d1dcf1da6c124d690d368be283923",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Comfy-Org/MiniMax-H3/resolve/bf9601f6646f8f974f086c22b0178189052b05a8/text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+        "huggingface": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors"
+      }
+    },
+    "cuda_license": {
+      "path": "LICENSE",
+      "bytes": 17604,
+      "sha256": "59b99642b95ea21630e311198ddbfffbfe05aadba0c2f5d884cbdf4efcc90f44",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3/resolve//LICENSE",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE"
+      }
+    },
+    "cuda_refs_video_vae": {
+      "path": "Ref2VA/video_vae/source/model.safetensors",
+      "bytes": 10415548320,
+      "sha256": "5f0c2e161d895a9fee7645ca32d4a7e3a22b90cacfcbeba62ec999cdbbefe0d3",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3/resolve//Ref2VA/video_vae/source/model.safetensors",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/Ref2VA/video_vae/source/model.safetensors"
+      }
+    },
+    "cuda_refs_audio_vae": {
+      "path": "Ref2VA/audio_vae/model.safetensors",
+      "bytes": 605429308,
+      "sha256": "37dddc2f3e6d5d5139d823d5ea283bbf304dadcb885b1ccda818aa13dade5ea2",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3/resolve//Ref2VA/audio_vae/model.safetensors",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/Ref2VA/audio_vae/model.safetensors"
+      }
+    },
+    "cuda_refs_processor_chat_template": {
+      "path": "Ref2VA/processor/chat_template.json",
+      "bytes": 5499,
+      "sha256": "5c72a170d2a4a1a3bc5adad2e689ae28138a9700e5b8c96c0266331e86c0acce",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3/resolve//Ref2VA/processor/chat_template.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/Ref2VA/processor/chat_template.json"
+      }
+    },
+    "cuda_refs_processor_merges": {
+      "path": "Ref2VA/processor/merges.txt",
+      "bytes": 1671839,
+      "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3/resolve//Ref2VA/processor/merges.txt",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/Ref2VA/processor/merges.txt"
+      }
+    },
+    "cuda_refs_processor_preprocessor_config": {
+      "path": "Ref2VA/processor/preprocessor_config.json",
+      "bytes": 390,
+      "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3/resolve//Ref2VA/processor/preprocessor_config.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/Ref2VA/processor/preprocessor_config.json"
+      }
+    },
+    "cuda_refs_processor_tokenizer": {
+      "path": "Ref2VA/processor/tokenizer.json",
+      "bytes": 7032403,
+      "sha256": "a5d85b6dcc535e6b93115a9ef287e6132fdbf30270da6218194ba742261173c7",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3/resolve//Ref2VA/processor/tokenizer.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/Ref2VA/processor/tokenizer.json"
+      }
+    },
+    "cuda_refs_processor_tokenizer_config": {
+      "path": "Ref2VA/processor/tokenizer_config.json",
+      "bytes": 11003,
+      "sha256": "a07e942ac874baa13758de8d1fbdb186683cc03416b5589e1b6671c6b3057c68",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3/resolve//Ref2VA/processor/tokenizer_config.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/Ref2VA/processor/tokenizer_config.json"
+      }
+    },
+    "cuda_refs_processor_video_preprocessor_config": {
+      "path": "Ref2VA/processor/video_preprocessor_config.json",
+      "bytes": 385,
+      "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3/resolve//Ref2VA/processor/video_preprocessor_config.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/Ref2VA/processor/video_preprocessor_config.json"
+      }
+    },
+    "cuda_refs_processor_vocab": {
+      "path": "Ref2VA/processor/vocab.json",
+      "bytes": 2776833,
+      "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3/resolve//Ref2VA/processor/vocab.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/Ref2VA/processor/vocab.json"
+      }
+    },
+    "cuda_refs_turbo_4": {
+      "path": "minimax_h3_ref2v_turbo_4step_v1.0_768p_bf16.safetensors",
+      "bytes": 1383677808,
+      "sha256": "e470d3043fb3b8b4f8f77be39e3498071d18f09fd8658150eeb5bc6bb9a32d43",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/lightx2v/Minimax-h3-Turbo/resolve/747797eef26d529ec2281ffad18fa9772e6ad513/minimax_h3_ref2v_turbo_4step_v1.0_768p_bf16.safetensors",
+        "huggingface": "https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e/minimax_h3_ref2v_turbo_4step_v1.0_768p_bf16.safetensors"
+      }
+    },
+    "cuda_refs_turbo_8": {
+      "path": "minimax_h3_ref2v_turbo_8step_v1.0_768p_bf16.safetensors",
+      "bytes": 1383677808,
+      "sha256": "9bac880b1a5d7ac052171cf6cce769f0cceaaa42ffa51de4b8e41143a2bdd2d2",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/lightx2v/Minimax-h3-Turbo/resolve/9056a6d9bdb2f0b2de6f03cbf4e3ad399df57343/minimax_h3_ref2v_turbo_8step_v1.0_768p_bf16.safetensors",
+        "huggingface": "https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e/minimax_h3_ref2v_turbo_8step_v1.0_768p_bf16.safetensors"
+      }
+    },
+    "cuda_refs_dit_nf4": {
+      "path": "minimax-h3-ref2va-pruned-nf4.safetensors",
+      "bytes": 10483868417,
+      "sha256": "7f32e780571a10e770676fa2c07ecc7fd0e22b35458243e456a80882c5693018",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/DiffSynth-Studio/MiniMax-H3-NF4/resolve/4a07ab779fbfbf62c958941b5935327d414b1f43/minimax-h3-ref2va-pruned-nf4.safetensors",
+        "huggingface": "https://huggingface.co/DiffSynth-Studio/MiniMax-H3-NF4/resolve/363fdc8fbd7ae55f5b9e7fb87cf3d508df28ee0d/minimax-h3-ref2va-pruned-nf4.safetensors"
+      }
+    },
+    "cuda_refs_dit_pruned_fp8_scaled": {
+      "path": "diffusion_models/minimax_h3_ref2va_pruned_fp8_scaled.safetensors",
+      "bytes": 20958205608,
+      "sha256": "f86f2f79ebd2d76eb8eeb46091e83982e6ff51d255747e7b16e92834b392b8e9",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Comfy-Org/MiniMax-H3/resolve/0eb85c07af38ed6e0388fcd94b196338845781d6/diffusion_models/minimax_h3_ref2va_pruned_fp8_scaled.safetensors",
+        "huggingface": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/diffusion_models/minimax_h3_ref2va_pruned_fp8_scaled.safetensors"
+      }
+    },
+    "cuda_refs_dit_pruned_int8_convrot": {
+      "path": "diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+      "bytes": 20970379616,
+      "sha256": "9255f52b6677845ad238f20dfaafa94727053694127ab7f255c048f0f9365779",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Comfy-Org/MiniMax-H3/resolve/d51b9ec4bf7d7af1ce11bcbbd1a809aadb38011e/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+        "huggingface": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors"
+      }
+    },
+    "cuda_refs_dit_int8_convrot": {
+      "path": "diffusion_models/minimax_h3_ref2va_int8_convrot.safetensors",
+      "bytes": 34038894550,
+      "sha256": "9eef934046a0671bc8a5daf87100705e1478419c574cfde70c50fbe6885f76a9",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Comfy-Org/MiniMax-H3/resolve/89926ec944a6f01f6c55d86378091ca70ea768d6/diffusion_models/minimax_h3_ref2va_int8_convrot.safetensors",
+        "huggingface": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/diffusion_models/minimax_h3_ref2va_int8_convrot.safetensors"
+      }
+    },
+    "cuda_refs_dit_pruned_bf16": {
+      "path": "diffusion_models/minimax_h3_ref2va_pruned_bf16.safetensors",
+      "bytes": 40225724176,
+      "sha256": "37c0da793e20ca735272ec2be655f08a2e10f97a3ec8fdfb40f5b39a736ed6fe",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Comfy-Org/MiniMax-H3/resolve/18b2085178ad0f1f2d558f817b55c104a5a44fc5/diffusion_models/minimax_h3_ref2va_pruned_bf16.safetensors",
+        "huggingface": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/diffusion_models/minimax_h3_ref2va_pruned_bf16.safetensors"
+      }
+    },
+    "cuda_frames_video_vae": {
+      "path": "FL2VA/video_vae/source/model.safetensors",
+      "bytes": 10415548320,
+      "sha256": "5f0c2e161d895a9fee7645ca32d4a7e3a22b90cacfcbeba62ec999cdbbefe0d3",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3/resolve//FL2VA/video_vae/source/model.safetensors",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/FL2VA/video_vae/source/model.safetensors"
+      }
+    },
+    "cuda_frames_audio_vae": {
+      "path": "FL2VA/audio_vae/model.safetensors",
+      "bytes": 605429308,
+      "sha256": "37dddc2f3e6d5d5139d823d5ea283bbf304dadcb885b1ccda818aa13dade5ea2",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3/resolve//FL2VA/audio_vae/model.safetensors",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/FL2VA/audio_vae/model.safetensors"
+      }
+    },
+    "cuda_frames_processor_chat_template": {
+      "path": "FL2VA/processor/chat_template.json",
+      "bytes": 5499,
+      "sha256": "5c72a170d2a4a1a3bc5adad2e689ae28138a9700e5b8c96c0266331e86c0acce",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3/resolve//FL2VA/processor/chat_template.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/FL2VA/processor/chat_template.json"
+      }
+    },
+    "cuda_frames_processor_merges": {
+      "path": "FL2VA/processor/merges.txt",
+      "bytes": 1671839,
+      "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3/resolve//FL2VA/processor/merges.txt",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/FL2VA/processor/merges.txt"
+      }
+    },
+    "cuda_frames_processor_preprocessor_config": {
+      "path": "FL2VA/processor/preprocessor_config.json",
+      "bytes": 390,
+      "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3/resolve//FL2VA/processor/preprocessor_config.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/FL2VA/processor/preprocessor_config.json"
+      }
+    },
+    "cuda_frames_processor_tokenizer": {
+      "path": "FL2VA/processor/tokenizer.json",
+      "bytes": 7032403,
+      "sha256": "a5d85b6dcc535e6b93115a9ef287e6132fdbf30270da6218194ba742261173c7",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3/resolve//FL2VA/processor/tokenizer.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/FL2VA/processor/tokenizer.json"
+      }
+    },
+    "cuda_frames_processor_tokenizer_config": {
+      "path": "FL2VA/processor/tokenizer_config.json",
+      "bytes": 11003,
+      "sha256": "a07e942ac874baa13758de8d1fbdb186683cc03416b5589e1b6671c6b3057c68",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3/resolve//FL2VA/processor/tokenizer_config.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/FL2VA/processor/tokenizer_config.json"
+      }
+    },
+    "cuda_frames_processor_video_preprocessor_config": {
+      "path": "FL2VA/processor/video_preprocessor_config.json",
+      "bytes": 385,
+      "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3/resolve//FL2VA/processor/video_preprocessor_config.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/FL2VA/processor/video_preprocessor_config.json"
+      }
+    },
+    "cuda_frames_processor_vocab": {
+      "path": "FL2VA/processor/vocab.json",
+      "bytes": 2776833,
+      "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/MiniMax/MiniMax-H3/resolve//FL2VA/processor/vocab.json",
+        "huggingface": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/FL2VA/processor/vocab.json"
+      }
+    },
+    "cuda_frames_turbo_4": {
+      "path": "minimax_h3_fl2v_turbo_4step_v1.0_768p_bf16.safetensors",
+      "bytes": 1383677808,
+      "sha256": "1bdabc2e9fce20b1db563b96bcf6e46adcad4c1964f423676436bf266cc7416c",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/lightx2v/Minimax-h3-Turbo/resolve/5e2b0335e6b17639e03990d90bfdf55ce0418212/minimax_h3_fl2v_turbo_4step_v1.0_768p_bf16.safetensors",
+        "huggingface": "https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e/minimax_h3_fl2v_turbo_4step_v1.0_768p_bf16.safetensors"
+      }
+    },
+    "cuda_frames_turbo_8": {
+      "path": "minimax_h3_fl2v_turbo_8step_v1.0_768p_bf16.safetensors",
+      "bytes": 1383677808,
+      "sha256": "9b0efe3613b43a84e30febaa43af27432ea9d0711eac7bba904b2556b175f6d4",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/lightx2v/Minimax-h3-Turbo/resolve/b9591d0cd28b7e64106551ac3843dcfee07d7785/minimax_h3_fl2v_turbo_8step_v1.0_768p_bf16.safetensors",
+        "huggingface": "https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e/minimax_h3_fl2v_turbo_8step_v1.0_768p_bf16.safetensors"
+      }
+    },
+    "cuda_frames_dit_nf4": {
+      "path": "minimax-h3-fl2va-pruned-nf4.safetensors",
+      "bytes": 10483868433,
+      "sha256": "7c7b5080f6ee907a85cb44caa233ce121e8fa84de9dbac1e24d964c2232baea4",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/DiffSynth-Studio/MiniMax-H3-NF4/resolve/4a07ab779fbfbf62c958941b5935327d414b1f43/minimax-h3-fl2va-pruned-nf4.safetensors",
+        "huggingface": "https://huggingface.co/DiffSynth-Studio/MiniMax-H3-NF4/resolve/363fdc8fbd7ae55f5b9e7fb87cf3d508df28ee0d/minimax-h3-fl2va-pruned-nf4.safetensors"
+      }
+    },
+    "cuda_frames_dit_pruned_fp8_scaled": {
+      "path": "diffusion_models/minimax_h3_fl2va_pruned_fp8_scaled.safetensors",
+      "bytes": 20958205608,
+      "sha256": "12944c1f7791637e7de12208aef04da82bd26b95271b1b47d817364315ade993",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Comfy-Org/MiniMax-H3/resolve/76ec60097dff950063c12c76e1cd895a238f144d/diffusion_models/minimax_h3_fl2va_pruned_fp8_scaled.safetensors",
+        "huggingface": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/diffusion_models/minimax_h3_fl2va_pruned_fp8_scaled.safetensors"
+      }
+    },
+    "cuda_frames_dit_pruned_int8_convrot": {
+      "path": "diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+      "bytes": 20970379616,
+      "sha256": "e889202c41dafb67b10d67b97f0d8541508036a6090af23425a5c2615d03c47a",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Comfy-Org/MiniMax-H3/resolve/02d0e736e1112426c30683e0ed8fd7182a4e5d6d/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+        "huggingface": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors"
+      }
+    },
+    "cuda_frames_dit_int8_convrot": {
+      "path": "diffusion_models/minimax_h3_fl2va_int8_convrot.safetensors",
+      "bytes": 34038892334,
+      "sha256": "7ad4c73e6e378b822ffd1629f27f632d3787d95f5e468e3af958f98c58df96a5",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Comfy-Org/MiniMax-H3/resolve/affb20e186a360bdc055bfb506afa0859a6a2e42/diffusion_models/minimax_h3_fl2va_int8_convrot.safetensors",
+        "huggingface": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/diffusion_models/minimax_h3_fl2va_int8_convrot.safetensors"
+      }
+    },
+    "cuda_frames_dit_pruned_bf16": {
+      "path": "diffusion_models/minimax_h3_fl2va_pruned_bf16.safetensors",
+      "bytes": 40225724176,
+      "sha256": "a32572fb90b5508b201ec7c2eddcc184b13ddfd3c6f6d2cf06a0b46535d541b4",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Comfy-Org/MiniMax-H3/resolve/18b2085178ad0f1f2d558f817b55c104a5a44fc5/diffusion_models/minimax_h3_fl2va_pruned_bf16.safetensors",
+        "huggingface": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/diffusion_models/minimax_h3_fl2va_pruned_bf16.safetensors"
+      }
     }
   },
   "versions": {
@@ -164,6 +497,246 @@
         "license",
         "notice",
         "engine"
+      ]
+    },
+    "nf4-cuda": {
+      "name": "MiniMax H3 Video, NF4 (NVIDIA)",
+      "backend": "cuda",
+      "revision": "diffsynth-2.2.5",
+      "platform": "linux-x86_64",
+      "min_memory_gb": 23,
+      "experimental": true,
+      "files": [
+        "cuda_refs_dit_nf4",
+        "cuda_nf4_text",
+        "cuda_nf4_video_vae",
+        "cuda_nf4_audio_vae",
+        "cuda_refs_processor_chat_template",
+        "cuda_refs_processor_merges",
+        "cuda_refs_processor_preprocessor_config",
+        "cuda_refs_processor_tokenizer",
+        "cuda_refs_processor_tokenizer_config",
+        "cuda_refs_processor_video_preprocessor_config",
+        "cuda_refs_processor_vocab",
+        "cuda_refs_turbo_4",
+        "cuda_refs_turbo_8",
+        "cuda_license"
+      ]
+    },
+    "fp8-cuda": {
+      "name": "MiniMax H3 Video, FP8 (NVIDIA)",
+      "backend": "cuda",
+      "revision": "diffsynth-2.2.5",
+      "platform": "linux-x86_64",
+      "min_memory_gb": 38,
+      "experimental": true,
+      "files": [
+        "cuda_refs_dit_pruned_fp8_scaled",
+        "cuda_int8_text",
+        "cuda_refs_video_vae",
+        "cuda_refs_audio_vae",
+        "cuda_refs_processor_chat_template",
+        "cuda_refs_processor_merges",
+        "cuda_refs_processor_preprocessor_config",
+        "cuda_refs_processor_tokenizer",
+        "cuda_refs_processor_tokenizer_config",
+        "cuda_refs_processor_video_preprocessor_config",
+        "cuda_refs_processor_vocab",
+        "cuda_refs_turbo_4",
+        "cuda_refs_turbo_8",
+        "cuda_license"
+      ]
+    },
+    "int8-cuda": {
+      "name": "MiniMax H3 Video, INT8 (NVIDIA)",
+      "backend": "cuda",
+      "revision": "diffsynth-2.2.5",
+      "platform": "linux-x86_64",
+      "min_memory_gb": 38,
+      "experimental": true,
+      "files": [
+        "cuda_refs_dit_pruned_int8_convrot",
+        "cuda_int8_text",
+        "cuda_refs_video_vae",
+        "cuda_refs_audio_vae",
+        "cuda_refs_processor_chat_template",
+        "cuda_refs_processor_merges",
+        "cuda_refs_processor_preprocessor_config",
+        "cuda_refs_processor_tokenizer",
+        "cuda_refs_processor_tokenizer_config",
+        "cuda_refs_processor_video_preprocessor_config",
+        "cuda_refs_processor_vocab",
+        "cuda_refs_turbo_4",
+        "cuda_refs_turbo_8",
+        "cuda_license"
+      ]
+    },
+    "int8-full-cuda": {
+      "name": "MiniMax H3 Video, INT8 full (NVIDIA)",
+      "backend": "cuda",
+      "revision": "diffsynth-2.2.5",
+      "platform": "linux-x86_64",
+      "min_memory_gb": 46,
+      "experimental": true,
+      "files": [
+        "cuda_refs_dit_int8_convrot",
+        "cuda_int8_text",
+        "cuda_refs_video_vae",
+        "cuda_refs_audio_vae",
+        "cuda_refs_processor_chat_template",
+        "cuda_refs_processor_merges",
+        "cuda_refs_processor_preprocessor_config",
+        "cuda_refs_processor_tokenizer",
+        "cuda_refs_processor_tokenizer_config",
+        "cuda_refs_processor_video_preprocessor_config",
+        "cuda_refs_processor_vocab",
+        "cuda_refs_turbo_4",
+        "cuda_refs_turbo_8",
+        "cuda_license"
+      ]
+    },
+    "bf16-cuda": {
+      "name": "MiniMax H3 Video, BF16 (NVIDIA)",
+      "backend": "cuda",
+      "revision": "diffsynth-2.2.5",
+      "platform": "linux-x86_64",
+      "min_memory_gb": 54,
+      "experimental": true,
+      "files": [
+        "cuda_refs_dit_pruned_bf16",
+        "cuda_int8_text",
+        "cuda_refs_video_vae",
+        "cuda_refs_audio_vae",
+        "cuda_refs_processor_chat_template",
+        "cuda_refs_processor_merges",
+        "cuda_refs_processor_preprocessor_config",
+        "cuda_refs_processor_tokenizer",
+        "cuda_refs_processor_tokenizer_config",
+        "cuda_refs_processor_video_preprocessor_config",
+        "cuda_refs_processor_vocab",
+        "cuda_refs_turbo_4",
+        "cuda_refs_turbo_8",
+        "cuda_license"
+      ]
+    },
+    "frames-nf4-cuda": {
+      "name": "MiniMax H3 Video Start/End Frame, NF4 (NVIDIA)",
+      "backend": "cuda",
+      "revision": "diffsynth-2.2.5",
+      "platform": "linux-x86_64",
+      "min_memory_gb": 23,
+      "experimental": true,
+      "files": [
+        "cuda_frames_dit_nf4",
+        "cuda_nf4_text",
+        "cuda_nf4_video_vae",
+        "cuda_nf4_audio_vae",
+        "cuda_frames_processor_chat_template",
+        "cuda_frames_processor_merges",
+        "cuda_frames_processor_preprocessor_config",
+        "cuda_frames_processor_tokenizer",
+        "cuda_frames_processor_tokenizer_config",
+        "cuda_frames_processor_video_preprocessor_config",
+        "cuda_frames_processor_vocab",
+        "cuda_frames_turbo_4",
+        "cuda_frames_turbo_8",
+        "cuda_license"
+      ]
+    },
+    "frames-fp8-cuda": {
+      "name": "MiniMax H3 Video Start/End Frame, FP8 (NVIDIA)",
+      "backend": "cuda",
+      "revision": "diffsynth-2.2.5",
+      "platform": "linux-x86_64",
+      "min_memory_gb": 38,
+      "experimental": true,
+      "files": [
+        "cuda_frames_dit_pruned_fp8_scaled",
+        "cuda_int8_text",
+        "cuda_frames_video_vae",
+        "cuda_frames_audio_vae",
+        "cuda_frames_processor_chat_template",
+        "cuda_frames_processor_merges",
+        "cuda_frames_processor_preprocessor_config",
+        "cuda_frames_processor_tokenizer",
+        "cuda_frames_processor_tokenizer_config",
+        "cuda_frames_processor_video_preprocessor_config",
+        "cuda_frames_processor_vocab",
+        "cuda_frames_turbo_4",
+        "cuda_frames_turbo_8",
+        "cuda_license"
+      ]
+    },
+    "frames-int8-cuda": {
+      "name": "MiniMax H3 Video Start/End Frame, INT8 (NVIDIA)",
+      "backend": "cuda",
+      "revision": "diffsynth-2.2.5",
+      "platform": "linux-x86_64",
+      "min_memory_gb": 38,
+      "experimental": true,
+      "files": [
+        "cuda_frames_dit_pruned_int8_convrot",
+        "cuda_int8_text",
+        "cuda_frames_video_vae",
+        "cuda_frames_audio_vae",
+        "cuda_frames_processor_chat_template",
+        "cuda_frames_processor_merges",
+        "cuda_frames_processor_preprocessor_config",
+        "cuda_frames_processor_tokenizer",
+        "cuda_frames_processor_tokenizer_config",
+        "cuda_frames_processor_video_preprocessor_config",
+        "cuda_frames_processor_vocab",
+        "cuda_frames_turbo_4",
+        "cuda_frames_turbo_8",
+        "cuda_license"
+      ]
+    },
+    "frames-int8-full-cuda": {
+      "name": "MiniMax H3 Video Start/End Frame, INT8 full (NVIDIA)",
+      "backend": "cuda",
+      "revision": "diffsynth-2.2.5",
+      "platform": "linux-x86_64",
+      "min_memory_gb": 46,
+      "experimental": true,
+      "files": [
+        "cuda_frames_dit_int8_convrot",
+        "cuda_int8_text",
+        "cuda_frames_video_vae",
+        "cuda_frames_audio_vae",
+        "cuda_frames_processor_chat_template",
+        "cuda_frames_processor_merges",
+        "cuda_frames_processor_preprocessor_config",
+        "cuda_frames_processor_tokenizer",
+        "cuda_frames_processor_tokenizer_config",
+        "cuda_frames_processor_video_preprocessor_config",
+        "cuda_frames_processor_vocab",
+        "cuda_frames_turbo_4",
+        "cuda_frames_turbo_8",
+        "cuda_license"
+      ]
+    },
+    "frames-bf16-cuda": {
+      "name": "MiniMax H3 Video Start/End Frame, BF16 (NVIDIA)",
+      "backend": "cuda",
+      "revision": "diffsynth-2.2.5",
+      "platform": "linux-x86_64",
+      "min_memory_gb": 54,
+      "experimental": true,
+      "files": [
+        "cuda_frames_dit_pruned_bf16",
+        "cuda_int8_text",
+        "cuda_frames_video_vae",
+        "cuda_frames_audio_vae",
+        "cuda_frames_processor_chat_template",
+        "cuda_frames_processor_merges",
+        "cuda_frames_processor_preprocessor_config",
+        "cuda_frames_processor_tokenizer",
+        "cuda_frames_processor_tokenizer_config",
+        "cuda_frames_processor_video_preprocessor_config",
+        "cuda_frames_processor_vocab",
+        "cuda_frames_turbo_4",
+        "cuda_frames_turbo_8",
+        "cuda_license"
       ]
     }
   }

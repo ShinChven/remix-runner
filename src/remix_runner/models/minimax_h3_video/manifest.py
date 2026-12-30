@@ -7,8 +7,6 @@ from ...protocol import InputLimits, MediaLimit, ModelManifest, ModelOptions
 from ..base import Version
 
 MAX_REFERENCES = 9
-# The versions that take a start and an end frame in place of reference images.
-FRAME_VERSIONS = frozenset({"flash-frames-int8"})
 FPS = 24
 
 GRID = 32
@@ -23,6 +21,11 @@ RESOLUTIONS = ("768p", "360p", "480p", "540p", "720p", "1080p", "1440p")
 DURATIONS = (5, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
 # The step counts the model was trained for.
 STEPS = (6, 4, 8)
+
+
+def takes_frames(version_id: str) -> bool:
+    """Whether the version takes a start and an end frame in place of reference images."""
+    return version_id == "flash-frames-int8" or version_id.startswith("frames-")
 
 
 def output_size(aspect_ratio: str, resolution: str) -> tuple[int, int]:
@@ -56,7 +59,7 @@ def frames_to_render(seconds: int) -> int:
 
 
 def build(version: Version) -> ModelManifest:
-    frames = version.id in FRAME_VERSIONS
+    frames = takes_frames(version.id)
     count, roles = (2, ["first_frame", "last_frame"]) if frames else (MAX_REFERENCES, ["reference"])
     return ModelManifest(
         id=version.model_id,
