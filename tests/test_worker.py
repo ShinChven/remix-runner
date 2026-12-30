@@ -57,7 +57,7 @@ class FakeModel:
             progress(Progress("denoise", step, 6))
         if self.fail_with:
             raise self.fail_with
-        Image.new("RGB", (64, 64), "red").save(request.output)
+        Image.new("RGB", (64, 64), "red").save(request.output, format="PNG")
         return GenerateResult(request.output, 64, 64, request.seed, {"denoise": 0.1})
 
 
@@ -147,7 +147,7 @@ def test_a_task_is_rendered_uploaded_and_completed_once(server, model, make):
     assert done["seed"] == model.requests[0].seed and done["stageSeconds"] == {"denoise": 0.1}
     assert server.uploads["task-1"][0].startswith(b"\x89PNG")
     assert model.references == [[PNG_A, PNG_B]]
-    assert not model.requests[0].output.exists()
+    wait_for(lambda: not model.requests[0].output.exists())
 
     events = server.events["task-1"]
     assert [e["seq"] for e in events] == list(range(1, len(events) + 1))
@@ -313,6 +313,28 @@ def test_a_task_outside_the_offer_fails_with_a_clear_message(server, model, make
     _, failed = wait_for(lambda: server.failed)[0]
     assert message in failed["message"] and failed["retryable"] is False
     assert not model.requests
+
+
+def test_a_video_task_uploads_an_mp4(server, model, make, monkeypatch):
+    offer = ModelManifest(
+        id="fake", name="Fake", category="video", version="v1", revision="r1", backend="mlx",
+        options=ModelOptions(aspect_ratios=["16:9"], resolutions=["360p", "480p"], durations=[3, 5]),
+        input_limits=InputLimits(max_files=0), outputs=["video"],
+    )
+    sizes = []
+    monkeypatch.setattr(model, "manifest", lambda version, *, small_images=False: offer)
+    monkeypatch.setattr(model, "output_size", lambda ratio, size: sizes.append((ratio, size)) or (64, 64))
+    video = {"output": {"type": "video"}}
+    server.add_task("asked", options={"aspectRatio": "16:9", "resolution": "480p", "duration": 5}, **video)
+    server.add_task("defaults", options={}, **video)
+    server.add_task("too-long", options={"duration": 60}, **video)
+    server.add_task("too-big", options={"resolution": "4k"}, **video)
+    make()
+    wait_for(lambda: len(server.completed) == 2 and len(server.failed) == 2)
+    assert [(r.duration, r.output.name) for r in model.requests] == [(5, "result.mp4"), (3, "result.mp4")]
+    assert sizes == [("16:9", "480p"), ("16:9", "360p")]
+    assert server.upload_types == ["video/mp4", "video/mp4"]
+    assert ["does not offer" in failed["message"] for _, failed in server.failed] == [True, True]
 
 
 def test_a_changed_interval_is_followed(server, make):

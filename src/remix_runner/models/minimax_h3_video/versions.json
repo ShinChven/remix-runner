@@ -1,0 +1,124 @@
+{
+  "files": {
+    "transformer": {
+      "path": "transformer.safetensors",
+      "bytes": 14971410087,
+      "sha256": "f31da93ac25fadfbc99b0d0e1535ac00e960a9ead0b89c1aaaa71d71df16f2b5",
+      "sources": {
+        "huggingface": "https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-REF2VA-MLX-Serve-8bit/resolve/a45658df35aff23e812f13e4d662e1a554d26da8/transformer.safetensors"
+      }
+    },
+    "text_encoder": {
+      "path": "text_encoder.safetensors",
+      "bytes": 16460999117,
+      "sha256": "0323dda5f35a607de923daa779fc53b813b7c882fd82d8525b7415f72853a5c5",
+      "sources": {
+        "huggingface": "https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-REF2VA-MLX-Serve-8bit/resolve/a45658df35aff23e812f13e4d662e1a554d26da8/text_encoder.safetensors"
+      }
+    },
+    "video_decoder": {
+      "path": "video_vae.safetensors",
+      "bytes": 5207808496,
+      "sha256": "7c1f131492e7eddacaac9069a61b81bdd39de5cc96561e677c5eab1cdce5e522",
+      "sources": {
+        "huggingface": "https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-REF2VA-MLX-Serve-8bit/resolve/a45658df35aff23e812f13e4d662e1a554d26da8/video_vae.safetensors"
+      }
+    },
+    "audio_decoder": {
+      "path": "audio_vae.safetensors",
+      "bytes": 605254808,
+      "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48",
+      "sources": {
+        "huggingface": "https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-REF2VA-MLX-Serve-8bit/resolve/a45658df35aff23e812f13e4d662e1a554d26da8/audio_vae.safetensors"
+      }
+    },
+    "config": {
+      "path": "config.json",
+      "bytes": 5028,
+      "sha256": "72c37148ccb845a8c8c620350b9532c6f790153d890c05213f679c9bc8d44034",
+      "sources": {
+        "huggingface": "https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-REF2VA-MLX-Serve-8bit/resolve/a45658df35aff23e812f13e4d662e1a554d26da8/config.json"
+      }
+    },
+    "tokenizer": {
+      "path": "tokenizer.json",
+      "bytes": 7032403,
+      "sha256": "a5d85b6dcc535e6b93115a9ef287e6132fdbf30270da6218194ba742261173c7",
+      "sources": {
+        "huggingface": "https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-REF2VA-MLX-Serve-8bit/resolve/a45658df35aff23e812f13e4d662e1a554d26da8/tokenizer.json"
+      }
+    },
+    "tokenizer_config": {
+      "path": "tokenizer_config.json",
+      "bytes": 11003,
+      "sha256": "a07e942ac874baa13758de8d1fbdb186683cc03416b5589e1b6671c6b3057c68",
+      "sources": {
+        "huggingface": "https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-REF2VA-MLX-Serve-8bit/resolve/a45658df35aff23e812f13e4d662e1a554d26da8/tokenizer_config.json"
+      }
+    },
+    "merges": {
+      "path": "merges.txt",
+      "bytes": 1671839,
+      "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+      "sources": {
+        "huggingface": "https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-REF2VA-MLX-Serve-8bit/resolve/a45658df35aff23e812f13e4d662e1a554d26da8/merges.txt"
+      }
+    },
+    "vocab": {
+      "path": "vocab.json",
+      "bytes": 2776833,
+      "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+      "sources": {
+        "huggingface": "https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-REF2VA-MLX-Serve-8bit/resolve/a45658df35aff23e812f13e4d662e1a554d26da8/vocab.json"
+      }
+    },
+    "license": {
+      "path": "LICENSE",
+      "bytes": 17604,
+      "sha256": "59b99642b95ea21630e311198ddbfffbfe05aadba0c2f5d884cbdf4efcc90f44",
+      "sources": {
+        "huggingface": "https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-REF2VA-MLX-Serve-8bit/resolve/a45658df35aff23e812f13e4d662e1a554d26da8/LICENSE"
+      }
+    },
+    "notice": {
+      "path": "NOTICE",
+      "bytes": 121,
+      "sha256": "154fe7fbdf198395d53c57d6786b2fbf7e63a083ff70843c5ef78c0c7303d91a",
+      "sources": {
+        "huggingface": "https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-REF2VA-MLX-Serve-8bit/resolve/a45658df35aff23e812f13e4d662e1a554d26da8/NOTICE"
+      }
+    },
+    "engine": {
+      "path": "engine/mlx-serve-bin-macos-arm64.tar.gz",
+      "bytes": 135698319,
+      "sha256": "0fc4cddd1fdb2ec8735685be384a15e49909de6186fb05c8b172ffdd93635fdf",
+      "sources": {
+        "github": "https://github.com/ddalcu/mlx-serve/releases/download/v26.12.6/mlx-serve-bin-macos-arm64.tar.gz"
+      }
+    }
+  },
+  "versions": {
+    "flash-int8": {
+      "name": "MiniMax H3 Video Flash, INT8 (Apple Silicon)",
+      "backend": "mlx",
+      "revision": "mlx-serve-26.12.6",
+      "platform": "macos-arm64",
+      "min_memory_gb": 48,
+      "experimental": true,
+      "files": [
+        "transformer",
+        "text_encoder",
+        "video_decoder",
+        "audio_decoder",
+        "config",
+        "tokenizer",
+        "tokenizer_config",
+        "merges",
+        "vocab",
+        "license",
+        "notice",
+        "engine"
+      ]
+    }
+  }
+}

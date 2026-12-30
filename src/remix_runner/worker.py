@@ -376,7 +376,8 @@ class Worker:
             raise InvalidRequest(f"This runner does not understand part of the job ({fields}). Update the runner") \
                 from None
         model, version = self._find(task)
-        width, height = self._check(task, model, version)
+        width, height, duration = self._check(task, model, version)
+        suffix = "mp4" if task.output.type == "video" else "png"
         event("task started", task=task.id, attempt=task.attempt, version=version.key, width=width, height=height,
               inputs=len(task.inputs))
         self.console.restart()
@@ -401,15 +402,16 @@ class Worker:
                 current.log(f"Reference {item.index + 1}: {'already here' if cached else 'downloaded'}")
             seed = task.options.seed if task.options.seed is not None else secrets.randbelow(2**32)
             request = GenerateRequest(
-                prompt=task.prompt, width=width, height=height, seed=seed, output=work / "result.png",
-                references=tuple(references), stall_seconds=self.settings.stall_minutes * 60,
+                prompt=task.prompt, width=width, height=height, seed=seed, output=work / f"result.{suffix}",
+                references=tuple(references), stall_seconds=self.settings.stall_minutes * 60, duration=duration,
             )
             result = model.generate(version, files, request, report, current.cancel)
             stages = ", ".join(f"{stage} {seconds:.0f} s" for stage, seconds in result.stage_seconds.items())
             current.log(f"Rendered {result.width}x{result.height} with seed {result.seed} ({stages})")
 
             report(Progress("upload"))
-            self._insist(lambda: self.client.upload(task, result.path, "image/png", stopped), current)
+            mime_type = f"{task.output.type}/{suffix}"
+            self._insist(lambda: self.client.upload(task, result.path, mime_type, stopped), current)
             self._insist(lambda: current.flush(self.client), current)
             done = CompleteRequest(attempt=task.attempt, seed=result.seed, width=result.width, height=result.height,
                                    stage_seconds=result.stage_seconds)
@@ -422,8 +424,8 @@ class Worker:
             raise ModelNotReady(f"{task.model}@{task.version} is not on this runner")
         return model, version
 
-    def _check(self, task: Task, model: Model, version: Version) -> tuple[int, int]:
-        """The server may only ask for what this version offers. Returns the size to render."""
+    def _check(self, task: Task, model: Model, version: Version) -> tuple[int, int, int | None]:
+        """The server may only ask for what this version offers. Returns the size and length to render."""
         offer = model.manifest(version, small_images=self.settings.small_images)
         if task.output.type not in offer.outputs:
             raise InvalidRequest(f"{version.name} cannot make a {task.output.type}")
@@ -433,10 +435,19 @@ class Worker:
             limit = getattr(offer.input_limits, item.type)
             if limit is None or item.role not in limit.roles:
                 raise InvalidRequest(f"{version.name} cannot use a {item.type} as {item.role.replace('_', ' ')}")
-        ratio, quality = task.options.aspect_ratio or "1:1", task.options.quality or offer.options.qualities[0]
+        ratio = task.options.aspect_ratio or offer.options.aspect_ratios[0]
+        if task.output.type == "video":
+            resolution = task.options.resolution or offer.options.resolutions[0]
+            duration = task.options.duration or offer.options.durations[0]
+            if resolution not in offer.options.resolutions:
+                raise InvalidRequest(f"{version.name} does not offer resolution '{resolution}'")
+            if duration not in offer.options.durations:
+                raise InvalidRequest(f"{version.name} does not offer {duration} seconds")
+            return *model.output_size(ratio, resolution), duration
+        quality = task.options.quality or offer.options.qualities[0]
         if quality not in offer.options.qualities:
             raise InvalidRequest(f"{version.name} does not offer quality '{quality}' here")
-        return model.output_size(ratio, quality)
+        return *model.output_size(ratio, quality), None
 
     def _report_failure(self, current: CurrentTask, code: str, message: str, retryable: bool, *, insist: bool) -> None:
         request = FailRequest(attempt=current.held.attempt, code=code, message=message[:2000], retryable=retryable)

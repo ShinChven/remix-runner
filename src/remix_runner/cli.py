@@ -312,9 +312,15 @@ def cmd_run_local(args, settings, store, cancel) -> None:
             prompt = args.prompt_file.read_text(encoding="utf-8").strip()
         except (OSError, UnicodeDecodeError) as error:
             raise InvalidRequest(f"Cannot read {args.prompt_file}: {error}") from error
-    width, height = model.output_size(args.aspect_ratio, args.quality)
+    offer = model.manifest(version, small_images=True)
+    video = "video" in offer.outputs
+    sizes = offer.options.resolutions if video else offer.options.qualities
+    width, height = model.output_size(args.aspect_ratio, args.quality or sizes[0])
+    duration = (args.duration or offer.options.durations[0]) if video else None
+    if args.duration and duration not in (offer.options.durations or ()):
+        raise InvalidRequest(f"{version.name} does not offer {args.duration} seconds")
     seed = args.seed if args.seed is not None else secrets.randbelow(2**32)
-    output = args.output or Path("outputs") / f"{datetime.now():%Y%m%d-%H%M%S}-s{seed}.png"
+    output = args.output or Path("outputs") / f"{datetime.now():%Y%m%d-%H%M%S}-s{seed}.{"mp4" if video else "png"}"
     if output.exists():
         raise InvalidRequest(f"{output} already exists")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -327,7 +333,7 @@ def cmd_run_local(args, settings, store, cancel) -> None:
     with store.in_use(version) as files:
         request = GenerateRequest(
             prompt=prompt, width=width, height=height, seed=seed, output=output,
-            references=tuple(args.image), stall_seconds=settings.stall_minutes * 60,
+            references=tuple(args.image), stall_seconds=settings.stall_minutes * 60, duration=duration,
         )
         result = model.generate(version, files, request, console.progress, cancel)
     total = time.monotonic() - began
@@ -344,7 +350,7 @@ def _seed(text: str) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="remix-runner", description="Run open image models locally")
+    parser = argparse.ArgumentParser(prog="remix-runner", description="Run open image and video models locally")
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(required=True, metavar="command")
 
@@ -395,7 +401,7 @@ def build_parser() -> argparse.ArgumentParser:
     services.add_parser("install", help="start now and at every login").set_defaults(run=cmd_service_install)
     services.add_parser("uninstall", help="stop and do not start again").set_defaults(run=cmd_service_uninstall)
 
-    local = commands.add_parser("run-local", help="generate an image without the server")
+    local = commands.add_parser("run-local", help="generate an image or video without the server")
     local.add_argument("--model", default=DEFAULT_MODEL, help=f"default {DEFAULT_MODEL}")
     text = local.add_mutually_exclusive_group(required=True)
     text.add_argument("--prompt")
@@ -403,7 +409,9 @@ def build_parser() -> argparse.ArgumentParser:
     local.add_argument("--image", type=Path, action="append", default=[],
                        help="a reference image; repeat for <Picture 2>, <Picture 3>, ...")
     local.add_argument("--aspect-ratio", default="1:1", help="default 1:1")
-    local.add_argument("--quality", default="2K", help="2K (default), 4K, or 0.5K for a quick test")
+    local.add_argument("--quality", help="images: 2K (default), 4K, or 0.5K for a quick test; "
+                                         "videos: 360p (default) or 480p")
+    local.add_argument("--duration", type=int, help="seconds of video")
     local.add_argument("--seed", type=_seed, help="default: random")
     local.add_argument("--output", type=Path, help="default: a new file in outputs/")
     local.set_defaults(run=cmd_run_local)

@@ -5,8 +5,9 @@ from __future__ import annotations
 from ..errors import RunnerError
 from .base import Model, Version
 from .minimax_h3_image import MODEL as MINIMAX_H3_IMAGE
+from .minimax_h3_video import MODEL as MINIMAX_H3_VIDEO
 
-MODELS: dict[str, Model] = {m.id: m for m in (MINIMAX_H3_IMAGE,)}
+MODELS: dict[str, Model] = {m.id: m for m in (MINIMAX_H3_IMAGE, MINIMAX_H3_VIDEO)}
 
 
 def all_versions() -> list[tuple[Model, Version]]:
