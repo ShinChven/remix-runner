@@ -442,10 +442,12 @@ def build_parser() -> argparse.ArgumentParser:
     local.add_argument("--first-frame", type=Path, help="the picture a video starts on (start/end frame models)")
     local.add_argument("--last-frame", type=Path, help="the picture a video ends on (start/end frame models)")
     local.add_argument("--aspect-ratio", default="1:1", help="default 1:1")
-    local.add_argument("--quality", help="images: 2K (default), 4K, or 0.5K for a quick test; "
+    local.add_argument("--quality", help="images: 2K (default), 4K, or 0.5K for a quick test, "
+                                         "Qwen 1K (default), 2K or 0.5K; "
                                          "videos: 360p to 1440p (default 768p, LTX 720p)")
     local.add_argument("--duration", type=int, help="seconds of video")
-    local.add_argument("--steps", type=int, help="MiniMax H3 videos: 4, 8 or, for some versions, 6")
+    local.add_argument("--steps", type=int, help="MiniMax H3 videos: 4, 8 or, for some versions, 6; "
+                                                 "standard Qwen-Image: 1 to 100 (default 40)")
     local.add_argument("--lora", action="append", default=[], help="one of your LoRAs; repeat for several")
     local.add_argument("--lora-strength", action="append", default=[], type=lora_commands.strength,
                        help="how strongly to apply it (default: its own); repeat in the order of --lora")

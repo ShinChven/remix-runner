@@ -133,3 +133,32 @@ def test_ltx_layers_keep_their_numbers(tmp_path):
     write_copy(write(tmp_path / "a.safetensors", ltx_lora(fill=5)), copy, LTX.id)
     assert tensor(copy, "transformer_blocks.0.attn1.to_q.lora_B.weight") == ([4096, 1], b"\5" * 8192)
     assert lora_files.is_time_layer("blocks.0.adaln_proj.linear")
+
+
+@pytest.mark.parametrize("name", [
+    "diffusion_model.transformer_blocks.3.img_mlp.gate_up", "lora_unet_transformer_blocks_3_img_mlp_gate_up",
+])
+def test_two_qwen_layers_in_one_are_taken_apart(tmp_path, name):
+    qwen = BASES["qwen-image-2.1"]
+    layers = pair(name, 24576, 4096, rank=2, fill=1, alpha=1)
+    half = 12288 * 2 * 2
+    dtype, shape, _ = layers[f"{name}.lora_B.weight"]
+    layers[f"{name}.lora_B.weight"] = (dtype, shape, b"\x05" * half + b"\x06" * half)
+    source = write(tmp_path / "a.safetensors", layers)
+    fit = compare(read(source), qwen)
+    assert not fit.unfit
+    copy = tmp_path / "copy.safetensors"
+    assert write_copy(source, copy, qwen.id) == 2
+    for layer, fill in (("gate_layer", 5), ("proj", 6)):
+        layer = f"transformer_blocks.3.img_mlp.{layer}"
+        assert tensor(copy, f"{layer}.lora_B.weight") == ([12288, 2], bytes([fill]) * half)
+        assert tensor(copy, f"{layer}.lora_A.weight") == ([2, 4096], b"\x01" * (2 * 4096 * 2))
+        assert struct.unpack("<f", tensor(copy, f"{layer}.alpha")[1])[0] == 1
+
+
+def test_a_joined_qwen_layer_of_another_size_does_not_fit(tmp_path):
+    name = "transformer_blocks.0.img_mlp.gate_up"
+    for outputs in (12288, 24575):
+        path = write(tmp_path / f"{outputs}.safetensors", pair(name, outputs, 4096))
+        fit = compare(read(path), BASES["qwen-image-2.1"])
+        assert not fit.layers and fit.unfit

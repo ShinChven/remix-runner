@@ -1,13 +1,14 @@
 # LoRAs
 
-**This is new and experimental.** So far only `ltx-2.5-video@int4` has made short clips with a LoRA. A LoRA is a small file that adds a style, a
-character or an object to a model.
+**This is new and experimental.** So far only `ltx-2.5-video@int4` and `qwen-image-2.1@turbo-int8` have been used with a
+LoRA. A LoRA is a small file that adds a style, a character or an object to a model.
 
 | Main model | For `--for` | Works with |
 |---|---|---|
 | MiniMax H3 with reference images | `minimax-h3-ref2va` | `minimax-h3-video@int4`, and the NVIDIA versions without `frames-` |
 | MiniMax H3 with a start and end frame | `minimax-h3-fl2va` | `minimax-h3-video@frames-int4`, and the NVIDIA versions with `frames-` |
 | LTX-2.5 | `ltx-2.5` | `ltx-2.5-video@int8` and `int4` on a Mac |
+| Qwen-Image-2.1 | `qwen-image-2.1` | Every `qwen-image-2.1` version, Turbo included |
 
 The Flash versions, LTX-2.5 on NVIDIA and H3 Image take no LoRAs.
 
@@ -47,9 +48,9 @@ layers. If you want to try one with both, repeat `--for`.
 
 ## Use it
 
-A running runner reports the LoRA by itself. In Remix Studio, choose a model that takes LoRAs in a video project, then
-**LoRA** in the menu that adds images and libraries. Set its strength there, and put its trigger words in the prompt. A
-job can use up to 4 LoRAs. Without Remix Studio:
+A running runner reports the LoRA by itself. In Remix Studio, choose a model that takes LoRAs, then **LoRA** in the
+menu that adds images and libraries. Set its strength there, and put its trigger words in the prompt. If details
+break, such as writing or hands, lower the strength. A job can use up to 4 LoRAs. Without Remix Studio:
 
 ```bash
 remix-runner run-local --model ltx-2.5-video@int4 --lora my-style --lora-strength 0.8 --prompt "neon style, a boat on a pond"
