@@ -15,7 +15,7 @@ import re
 import struct
 import threading
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, BinaryIO
@@ -79,20 +79,43 @@ class Base:
     # Layer -> (outputs, inputs). For H3's time layers, the inputs of the full model.
     layers: dict[str, tuple[int, int]] = field(repr=False)
     places: dict[str, Place] = field(repr=False)
+    # Names some tools use for two layers in one -> the layers its outputs belong to, the first half first.
+    joined: dict[str, tuple[str, str]] = field(default_factory=dict, repr=False)
 
     @cached_property
     def flat_places(self) -> dict[str, Place]:
         """Some tools write every dot as an underscore."""
         return {name.replace(".", "_"): place for name, place in self.places.items()}
 
+    @cached_property
+    def flat_joined(self) -> dict[str, tuple[str, str]]:
+        return {name.replace(".", "_"): layers for name, layers in self.joined.items()}
+
     def find(self, name: str) -> Place | None:
-        stripped = True
-        while stripped:
-            stripped = False
-            for prefix in PREFIXES:
-                if name.startswith(prefix):
-                    name, stripped = name.removeprefix(prefix), True
+        name = _without_prefix(name)
         return self.places.get(name) or self.flat_places.get(name)
+
+    def split(self, part: Part) -> list[Part]:
+        """A pair for two layers in one as a pair for each. Both read the same inputs."""
+        name = _without_prefix(part.name)
+        layers = self.joined.get(name) or self.flat_joined.get(name)
+        rows, rank = part.up.shape
+        if not layers or rows % 2:
+            return [part]
+        half = part.up.bytes // 2  # The rows are stored one after the other.
+        return [replace(part, name=layer, up=replace(part.up, shape=(rows // 2, rank), bytes=half,
+                                                     start=part.up.start + number * half))
+                for number, layer in enumerate(layers)]
+
+
+def _without_prefix(name: str) -> str:
+    stripped = True
+    while stripped:
+        stripped = False
+        for prefix in PREFIXES:
+            if name.startswith(prefix):
+                name, stripped = name.removeprefix(prefix), True
+    return name
 
 
 def _h3(id: str, name: str) -> Base:
@@ -155,10 +178,29 @@ def _ltx() -> Base:
     return Base("ltx-2.5", "LTX-2.5 Video", "LTXV 2.5", layers, places)
 
 
+def _qwen_image() -> Base:
+    width, inside = 4096, 12288
+    layers, places, joined = {}, {}, {}
+    for number in range(32):
+        block = f"transformer_blocks.{number}"
+        for letter in "qkv":
+            layers[f"{block}.attn.to_{letter}"] = (width, width)
+        layers[f"{block}.attn.to_out.0"] = (width, width)
+        places[f"{block}.attn.to_out"] = Place(f"{block}.attn.to_out.0")
+        gate, up = f"{block}.img_mlp.gate_layer", f"{block}.img_mlp.proj"
+        layers[gate] = layers[up] = (inside, width)
+        layers[f"{block}.img_mlp.out"] = (width, inside)
+        # ComfyUI and AI Toolkit hold the two as one.
+        joined[f"{block}.img_mlp.gate_up"] = (gate, up)
+    places.update({layer: Place(layer) for layer in layers})
+    return Base("qwen-image-2.1", "Qwen Image 2.1", "Qwen 2.1", layers, places, joined)
+
+
 BASES: dict[str, Base] = {base.id: base for base in (
     _h3("minimax-h3-ref2va", "MiniMax H3 Video with reference images"),
     _h3("minimax-h3-fl2va", "MiniMax H3 Video with a start and end frame"),
     _ltx(),
+    _qwen_image(),
 )}
 
 
@@ -246,7 +288,7 @@ def read(path: Path) -> LoraFile:
     notes, tensors = read_header(path)
     for mark, kind in OTHER_KINDS.items():
         if any(mark in name for name in tensors):
-            raise LoraError(f"{path.name} is a {kind}, which the video engines do not support. Only LoRA works")
+            raise LoraError(f"{path.name} is a {kind}, which the engines do not support. Only LoRA works")
     sides: dict[str, dict[str, Tensor]] = {}
     leftover = []
     for name, tensor in tensors.items():
@@ -321,7 +363,7 @@ def compare(lora: LoraFile, base: Base) -> Fit:
     """Match every pair with a layer of the model by name and size."""
     fit = Fit({}, list(lora.leftover))
     widths = set()
-    for part in lora.parts:
+    for part in (piece for whole in lora.parts for piece in base.split(whole)):
         place = base.find(part.name)
         if place is None:
             fit.unfit.append(part.name)

@@ -1,0 +1,471 @@
+{
+  "files": {
+    "t8_config": {
+      "path": "config.json",
+      "bytes": 117,
+      "sha256": "162421c72795cb49e8c6f64eef2577a7da4c58b2d9a58dc0d792262ba71be218",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-Turbo-MLX-Serve-8bit/resolve/214ca346520a59597b89bd77408afa49d526bde5/config.json"
+      }
+    },
+    "t8_model_index": {
+      "path": "model_index.json",
+      "bytes": 578,
+      "sha256": "97e2febeb19d93cb41fa44807cde8bd42757950b5dffeacdb0331fb2d390cf20",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-Turbo-MLX-Serve-8bit/resolve/214ca346520a59597b89bd77408afa49d526bde5/model_index.json"
+      }
+    },
+    "t8_processor_tokenizer": {
+      "path": "processor/tokenizer.json",
+      "bytes": 11422650,
+      "sha256": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-Turbo-MLX-Serve-8bit/resolve/214ca346520a59597b89bd77408afa49d526bde5/processor/tokenizer.json"
+      }
+    },
+    "t8_processor_tokenizer_config": {
+      "path": "processor/tokenizer_config.json",
+      "bytes": 705,
+      "sha256": "fd42a0b35a8d13cd473e88e310b50cbf1bccaa9eb60ed0fd873af5f8f0c59307",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-Turbo-MLX-Serve-8bit/resolve/214ca346520a59597b89bd77408afa49d526bde5/processor/tokenizer_config.json"
+      }
+    },
+    "t8_scheduler_scheduler_config": {
+      "path": "scheduler/scheduler_config.json",
+      "bytes": 486,
+      "sha256": "16c948c71f9152a34cce6e3a2f309e97ad2dca32beecbe5e2fd3a7925b7eb4bb",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-Turbo-MLX-Serve-8bit/resolve/214ca346520a59597b89bd77408afa49d526bde5/scheduler/scheduler_config.json"
+      }
+    },
+    "t8_text_encoder_config": {
+      "path": "text_encoder/config.json",
+      "bytes": 1542,
+      "sha256": "89050cba6b66c4f68f52305b54fc37efe28d95232246b94aa8dc0cfa36f3b734",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-Turbo-MLX-Serve-8bit/resolve/214ca346520a59597b89bd77408afa49d526bde5/text_encoder/config.json"
+      }
+    },
+    "t8_text_encoder_model": {
+      "path": "text_encoder/model.safetensors",
+      "bytes": 9367829459,
+      "sha256": "4db3757e59b070b827e1285e506df8874527206bcbc708fdcf02b79bb9a915a2",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-Turbo-MLX-Serve-8bit/resolve/214ca346520a59597b89bd77408afa49d526bde5/text_encoder/model.safetensors"
+      }
+    },
+    "t8_transformer_config": {
+      "path": "transformer/config.json",
+      "bytes": 370,
+      "sha256": "2c567038ca190824728844b8d06d94ae02360e668707afd9734e789a7eb58ce3",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-Turbo-MLX-Serve-8bit/resolve/214ca346520a59597b89bd77408afa49d526bde5/transformer/config.json"
+      }
+    },
+    "t8_transformer_model_00001_of_00002": {
+      "path": "transformer/diffusion_pytorch_model-00001-of-00002.safetensors",
+      "bytes": 5407063648,
+      "sha256": "cff3e7601fa701d189ce6b013a3f7ca7a318ba49c8b4c8b820faf443adeb1ec8",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-Turbo-MLX-Serve-8bit/resolve/214ca346520a59597b89bd77408afa49d526bde5/transformer/diffusion_pytorch_model-00001-of-00002.safetensors"
+      }
+    },
+    "t8_transformer_model_00002_of_00002": {
+      "path": "transformer/diffusion_pytorch_model-00002-of-00002.safetensors",
+      "bytes": 2280158619,
+      "sha256": "1a4117365d8e6a13b72d71abd13f2a3c60edcb9128a44c1018d0128182bf3728",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-Turbo-MLX-Serve-8bit/resolve/214ca346520a59597b89bd77408afa49d526bde5/transformer/diffusion_pytorch_model-00002-of-00002.safetensors"
+      }
+    },
+    "t8_vae_config": {
+      "path": "vae/config.json",
+      "bytes": 2172,
+      "sha256": "42bfdec412459bbb7bc38a0617ab70edcfc873f84ec47e0c7d01c53ba09885a5",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-Turbo-MLX-Serve-8bit/resolve/214ca346520a59597b89bd77408afa49d526bde5/vae/config.json"
+      }
+    },
+    "t8_vae_model": {
+      "path": "vae/diffusion_pytorch_model.safetensors",
+      "bytes": 662000745,
+      "sha256": "3ecb67f7df44bef3a74a65fa2a90d477122e45c7214906f04222a59ca4ca8aeb",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-Turbo-MLX-Serve-8bit/resolve/214ca346520a59597b89bd77408afa49d526bde5/vae/diffusion_pytorch_model.safetensors"
+      }
+    },
+    "s8_model_index": {
+      "path": "model_index.json",
+      "bytes": 447,
+      "sha256": "cf1ecd104ea090855d60d8cec0895c1e9d6ee41b2f87e231b678beecd1cf7809",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-MLX-Serve-8bit/resolve/dc21b8d3441eef8f50ee5915dd5ea74679bcf338/model_index.json"
+      }
+    },
+    "s8_processor_tokenizer": {
+      "path": "processor/tokenizer.json",
+      "bytes": 11422654,
+      "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-MLX-Serve-8bit/resolve/dc21b8d3441eef8f50ee5915dd5ea74679bcf338/processor/tokenizer.json"
+      }
+    },
+    "s8_processor_tokenizer_config": {
+      "path": "processor/tokenizer_config.json",
+      "bytes": 5445,
+      "sha256": "81ec7bb9530159b326c0bef1d0b6c33d392090524014ea3f0123a3c1eb9c2af5",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-MLX-Serve-8bit/resolve/dc21b8d3441eef8f50ee5915dd5ea74679bcf338/processor/tokenizer_config.json"
+      }
+    },
+    "s8_scheduler_scheduler_config": {
+      "path": "scheduler/scheduler_config.json",
+      "bytes": 485,
+      "sha256": "5895f3a167c14a967fe9ac70c64924ae5acc79799e0679fd12907e594a713cd1",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-MLX-Serve-8bit/resolve/dc21b8d3441eef8f50ee5915dd5ea74679bcf338/scheduler/scheduler_config.json"
+      }
+    },
+    "s8_text_encoder_config": {
+      "path": "text_encoder/config.json",
+      "bytes": 1517,
+      "sha256": "6001331949f7f86ab6d791a80b12246d4f8da5159fa08c3e62368a39f36d63a9",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-MLX-Serve-8bit/resolve/dc21b8d3441eef8f50ee5915dd5ea74679bcf338/text_encoder/config.json"
+      }
+    },
+    "s8_text_encoder_model_00001_of_00004": {
+      "path": "text_encoder/model-00001-of-00004.safetensors",
+      "bytes": 3368840613,
+      "sha256": "17fa4957d042d9e64516f15e13e43b53fa4905de8f193ef40c793434242c80b4",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-MLX-Serve-8bit/resolve/dc21b8d3441eef8f50ee5915dd5ea74679bcf338/text_encoder/model-00001-of-00004.safetensors"
+      }
+    },
+    "s8_text_encoder_model_00002_of_00004": {
+      "path": "text_encoder/model-00002-of-00004.safetensors",
+      "bytes": 2611739648,
+      "sha256": "99081f6cd72c5147861853b515da3327647b405d01e4c94e92471fb3c3b6fa0b",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-MLX-Serve-8bit/resolve/dc21b8d3441eef8f50ee5915dd5ea74679bcf338/text_encoder/model-00002-of-00004.safetensors"
+      }
+    },
+    "s8_text_encoder_model_00003_of_00004": {
+      "path": "text_encoder/model-00003-of-00004.safetensors",
+      "bytes": 2611739642,
+      "sha256": "2e91ebe14e743375b9d00f6a2523b5acfacf05c3b003892ac2cb5d262f22e128",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-MLX-Serve-8bit/resolve/dc21b8d3441eef8f50ee5915dd5ea74679bcf338/text_encoder/model-00003-of-00004.safetensors"
+      }
+    },
+    "s8_text_encoder_model_00004_of_00004": {
+      "path": "text_encoder/model-00004-of-00004.safetensors",
+      "bytes": 775508329,
+      "sha256": "98d1248404eb585bb3d20bae9f6dc9fcbaf6876610acf90bcda2ccd2cef1222e",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-MLX-Serve-8bit/resolve/dc21b8d3441eef8f50ee5915dd5ea74679bcf338/text_encoder/model-00004-of-00004.safetensors"
+      }
+    },
+    "s8_transformer_config": {
+      "path": "transformer/config.json",
+      "bytes": 370,
+      "sha256": "56ae3281c4e6c2d1aa3658252d187488071815fd79bef15808bb0205fc1a2241",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-MLX-Serve-8bit/resolve/dc21b8d3441eef8f50ee5915dd5ea74679bcf338/transformer/config.json"
+      }
+    },
+    "s8_transformer_model_00001_of_00002": {
+      "path": "transformer/diffusion_pytorch_model-00001-of-00002.safetensors",
+      "bytes": 5407063648,
+      "sha256": "460ecb16d6152864f59db73dccff1e25cbc29d1fcc8fb3d2464810f416ef710e",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-MLX-Serve-8bit/resolve/dc21b8d3441eef8f50ee5915dd5ea74679bcf338/transformer/diffusion_pytorch_model-00001-of-00002.safetensors"
+      }
+    },
+    "s8_transformer_model_00002_of_00002": {
+      "path": "transformer/diffusion_pytorch_model-00002-of-00002.safetensors",
+      "bytes": 2280158619,
+      "sha256": "e406bdc808d4524dad6d0ed598e8f13b78f74779a8ed687e003879c5de60c12a",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-MLX-Serve-8bit/resolve/dc21b8d3441eef8f50ee5915dd5ea74679bcf338/transformer/diffusion_pytorch_model-00002-of-00002.safetensors"
+      }
+    },
+    "s8_vae_config": {
+      "path": "vae/config.json",
+      "bytes": 2079,
+      "sha256": "9785d527b278cb8b210e9f48a8028d92a4190968ce7e24c8fc85d9d1b82f6ba2",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-MLX-Serve-8bit/resolve/dc21b8d3441eef8f50ee5915dd5ea74679bcf338/vae/config.json"
+      }
+    },
+    "s8_vae_model": {
+      "path": "vae/diffusion_pytorch_model.safetensors",
+      "bytes": 1323975004,
+      "sha256": "63ad547a30bd9cd520ced933b747bacdbbed8e37ea7eb1ab3b47921644dc47b4",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/Qwen-Image-2.1-MLX-Serve-8bit/resolve/dc21b8d3441eef8f50ee5915dd5ea74679bcf338/vae/diffusion_pytorch_model.safetensors"
+      }
+    },
+    "cuda_processor_added_tokens": {
+      "path": "processor/added_tokens.json",
+      "bytes": 707,
+      "sha256": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Qwen/Qwen-Image-2.1/resolve/75ea1eaeebce4e11e838584615a6c4d2bf838339/processor/added_tokens.json",
+        "huggingface": "https://huggingface.co/Qwen/Qwen-Image-2.1/resolve/d26bb61231c349cf6b7896fa83353113880e1ba3/processor/added_tokens.json"
+      }
+    },
+    "cuda_processor_chat_template": {
+      "path": "processor/chat_template.jinja",
+      "bytes": 5292,
+      "sha256": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Qwen/Qwen-Image-2.1/resolve/168b224c3b14ae361a0f1a0a34f3189b9b51ba53/processor/chat_template.jinja",
+        "huggingface": "https://huggingface.co/Qwen/Qwen-Image-2.1/resolve/d26bb61231c349cf6b7896fa83353113880e1ba3/processor/chat_template.jinja"
+      }
+    },
+    "cuda_processor_merges": {
+      "path": "processor/merges.txt",
+      "bytes": 1671853,
+      "sha256": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Qwen/Qwen-Image-2.1/resolve/168b224c3b14ae361a0f1a0a34f3189b9b51ba53/processor/merges.txt",
+        "huggingface": "https://huggingface.co/Qwen/Qwen-Image-2.1/resolve/d26bb61231c349cf6b7896fa83353113880e1ba3/processor/merges.txt"
+      }
+    },
+    "cuda_processor_preprocessor_config": {
+      "path": "processor/preprocessor_config.json",
+      "bytes": 782,
+      "sha256": "93585062a80db5e8ca038efc7726a3e6411d9db948472d81d63c6303993be8c5",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Qwen/Qwen-Image-2.1/resolve/dc83ab3d3f1f3addc9b4ba2586426a47daeaeb8e/processor/preprocessor_config.json",
+        "huggingface": "https://huggingface.co/Qwen/Qwen-Image-2.1/resolve/d26bb61231c349cf6b7896fa83353113880e1ba3/processor/preprocessor_config.json"
+      }
+    },
+    "cuda_processor_special_tokens_map": {
+      "path": "processor/special_tokens_map.json",
+      "bytes": 613,
+      "sha256": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Qwen/Qwen-Image-2.1/resolve/dc83ab3d3f1f3addc9b4ba2586426a47daeaeb8e/processor/special_tokens_map.json",
+        "huggingface": "https://huggingface.co/Qwen/Qwen-Image-2.1/resolve/d26bb61231c349cf6b7896fa83353113880e1ba3/processor/special_tokens_map.json"
+      }
+    },
+    "cuda_processor_video_preprocessor_config": {
+      "path": "processor/video_preprocessor_config.json",
+      "bytes": 817,
+      "sha256": "59c5c9eb52182eb14c06ffb10ca9effd29adce5f238a95de23ca14a38dbd2cb1",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Qwen/Qwen-Image-2.1/resolve/022a5c56496462d64433d9cdc4814d78c25cad01/processor/video_preprocessor_config.json",
+        "huggingface": "https://huggingface.co/Qwen/Qwen-Image-2.1/resolve/d26bb61231c349cf6b7896fa83353113880e1ba3/processor/video_preprocessor_config.json"
+      }
+    },
+    "cuda_processor_vocab": {
+      "path": "processor/vocab.json",
+      "bytes": 2776833,
+      "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Qwen/Qwen-Image-2.1/resolve/022a5c56496462d64433d9cdc4814d78c25cad01/processor/vocab.json",
+        "huggingface": "https://huggingface.co/Qwen/Qwen-Image-2.1/resolve/d26bb61231c349cf6b7896fa83353113880e1ba3/processor/vocab.json"
+      }
+    },
+    "cuda_text_encoder_model_00001_of_00004": {
+      "path": "text_encoder/model-00001-of-00004.safetensors",
+      "bytes": 4998056552,
+      "sha256": "dde00291b5f7fb92013895310a3da0ddba78674df9f10d505d375243dc01fc6f",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Qwen/Qwen-Image-2.1/resolve/6f1cd504c877d99559f9a3ced7dda142aae0323d/text_encoder/model-00001-of-00004.safetensors",
+        "huggingface": "https://huggingface.co/Qwen/Qwen-Image-2.1/resolve/d26bb61231c349cf6b7896fa83353113880e1ba3/text_encoder/model-00001-of-00004.safetensors"
+      }
+    },
+    "cuda_text_encoder_model_00002_of_00004": {
+      "path": "text_encoder/model-00002-of-00004.safetensors",
+      "bytes": 4915962464,
+      "sha256": "9047faccc0a6d98496a52d55f27be1c94a9c259d1e283fbea0128d054a948d42",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Qwen/Qwen-Image-2.1/resolve/2156ab73fdb7b906f1cd6caede80a48fd3fef36b/text_encoder/model-00002-of-00004.safetensors",
+        "huggingface": "https://huggingface.co/Qwen/Qwen-Image-2.1/resolve/d26bb61231c349cf6b7896fa83353113880e1ba3/text_encoder/model-00002-of-00004.safetensors"
+      }
+    },
+    "cuda_text_encoder_model_00003_of_00004": {
+      "path": "text_encoder/model-00003-of-00004.safetensors",
+      "bytes": 4915962496,
+      "sha256": "8c54187654c0176b73ae73785bf791dc9a14c9df7fb4310083a09d42048cb57e",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Qwen/Qwen-Image-2.1/resolve/2156ab73fdb7b906f1cd6caede80a48fd3fef36b/text_encoder/model-00003-of-00004.safetensors",
+        "huggingface": "https://huggingface.co/Qwen/Qwen-Image-2.1/resolve/d26bb61231c349cf6b7896fa83353113880e1ba3/text_encoder/model-00003-of-00004.safetensors"
+      }
+    },
+    "cuda_text_encoder_model_00004_of_00004": {
+      "path": "text_encoder/model-00004-of-00004.safetensors",
+      "bytes": 2704357976,
+      "sha256": "5311532aaaeae3259eb6a7b2c600636be1159adf7ded35f53579f7d0e7d43cdd",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Qwen/Qwen-Image-2.1/resolve/c3044be3c937b069766ffebdac6a2ca2c4167d48/text_encoder/model-00004-of-00004.safetensors",
+        "huggingface": "https://huggingface.co/Qwen/Qwen-Image-2.1/resolve/d26bb61231c349cf6b7896fa83353113880e1ba3/text_encoder/model-00004-of-00004.safetensors"
+      }
+    },
+    "cuda_transformer_model_00001_of_00002": {
+      "path": "transformer/diffusion_pytorch_model-00001-of-00002.safetensors",
+      "bytes": 9968332504,
+      "sha256": "9e6bc2d641e67bf277895ea8777141044a38f3edb7101bc469b2961dd7c36b4b",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Qwen/Qwen-Image-2.1/resolve/359ec3f6ddda04d299fbfe4a2ceaddd0ff5e4d82/transformer/diffusion_pytorch_model-00001-of-00002.safetensors",
+        "huggingface": "https://huggingface.co/Qwen/Qwen-Image-2.1/resolve/d26bb61231c349cf6b7896fa83353113880e1ba3/transformer/diffusion_pytorch_model-00001-of-00002.safetensors"
+      }
+    },
+    "cuda_transformer_model_00002_of_00002": {
+      "path": "transformer/diffusion_pytorch_model-00002-of-00002.safetensors",
+      "bytes": 4261951904,
+      "sha256": "3aaf234dcbe128530479735854a346b5e3e66283b7c11db56f836bbd1c13ebaa",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Qwen/Qwen-Image-2.1/resolve/359ec3f6ddda04d299fbfe4a2ceaddd0ff5e4d82/transformer/diffusion_pytorch_model-00002-of-00002.safetensors",
+        "huggingface": "https://huggingface.co/Qwen/Qwen-Image-2.1/resolve/d26bb61231c349cf6b7896fa83353113880e1ba3/transformer/diffusion_pytorch_model-00002-of-00002.safetensors"
+      }
+    },
+    "cuda_vae_model": {
+      "path": "vae/diffusion_pytorch_model.safetensors",
+      "bytes": 1350989512,
+      "sha256": "a07a1b7c4ee2966a1b3bdc37de9b4f983d56937e46619f709a80b6e490675417",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Qwen/Qwen-Image-2.1/resolve/66d272689d7420e93994c642cbc35107b48f05eb/vae/diffusion_pytorch_model.safetensors",
+        "huggingface": "https://huggingface.co/Qwen/Qwen-Image-2.1/resolve/d26bb61231c349cf6b7896fa83353113880e1ba3/vae/diffusion_pytorch_model.safetensors"
+      }
+    },
+    "cudat_transformer_model_00001_of_00002": {
+      "path": "transformer/diffusion_pytorch_model-00001-of-00002.safetensors",
+      "bytes": 9968332504,
+      "sha256": "6cccd922767f01694461bdcf1f34ea7b771f3442e4d5e338ea9aa55277431cc0",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Qwen/Qwen-Image-2.1-Turbo/resolve/0d60e26db450e42167a064c83244a353a55f9239/transformer/diffusion_pytorch_model-00001-of-00002.safetensors",
+        "huggingface": "https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo/resolve/fc13ba1986fcb905854dc8de2f52eee395f49b5b/transformer/diffusion_pytorch_model-00001-of-00002.safetensors"
+      }
+    },
+    "cudat_transformer_model_00002_of_00002": {
+      "path": "transformer/diffusion_pytorch_model-00002-of-00002.safetensors",
+      "bytes": 4261951904,
+      "sha256": "69f53ebb063d2f606bdaff7e22e0e2144f28d978d73dc75e6e4293fc5982eab5",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/Qwen/Qwen-Image-2.1-Turbo/resolve/0d60e26db450e42167a064c83244a353a55f9239/transformer/diffusion_pytorch_model-00002-of-00002.safetensors",
+        "huggingface": "https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo/resolve/fc13ba1986fcb905854dc8de2f52eee395f49b5b/transformer/diffusion_pytorch_model-00002-of-00002.safetensors"
+      }
+    },
+    "engine": {
+      "path": "engine/mlx-serve-bin-macos-arm64.tar.gz",
+      "bytes": 135698319,
+      "sha256": "0fc4cddd1fdb2ec8735685be384a15e49909de6186fb05c8b172ffdd93635fdf",
+      "sources": {
+        "github": "https://github.com/ddalcu/mlx-serve/releases/download/v26.12.6/mlx-serve-bin-macos-arm64.tar.gz"
+      }
+    }
+  },
+  "versions": {
+    "turbo-int8": {
+      "name": "Qwen Image 2.1 Turbo, INT8 (Apple Silicon)",
+      "backend": "mlx",
+      "revision": "mlx-serve-26.12.6",
+      "platform": "macos-arm64",
+      "min_memory_gb": 32,
+      "experimental": true,
+      "lora_base": "qwen-image-2.1",
+      "files": [
+        "t8_config",
+        "t8_model_index",
+        "t8_processor_tokenizer",
+        "t8_processor_tokenizer_config",
+        "t8_scheduler_scheduler_config",
+        "t8_text_encoder_config",
+        "t8_text_encoder_model",
+        "t8_transformer_config",
+        "t8_transformer_model_00001_of_00002",
+        "t8_transformer_model_00002_of_00002",
+        "t8_vae_config",
+        "t8_vae_model",
+        "engine"
+      ]
+    },
+    "int8": {
+      "name": "Qwen Image 2.1, INT8 (Apple Silicon)",
+      "backend": "mlx",
+      "revision": "mlx-serve-26.12.6",
+      "platform": "macos-arm64",
+      "min_memory_gb": 32,
+      "experimental": true,
+      "lora_base": "qwen-image-2.1",
+      "files": [
+        "t8_config",
+        "s8_model_index",
+        "s8_processor_tokenizer",
+        "s8_processor_tokenizer_config",
+        "s8_scheduler_scheduler_config",
+        "s8_text_encoder_config",
+        "s8_text_encoder_model_00001_of_00004",
+        "s8_text_encoder_model_00002_of_00004",
+        "s8_text_encoder_model_00003_of_00004",
+        "s8_text_encoder_model_00004_of_00004",
+        "s8_transformer_config",
+        "s8_transformer_model_00001_of_00002",
+        "s8_transformer_model_00002_of_00002",
+        "s8_vae_config",
+        "s8_vae_model",
+        "engine"
+      ]
+    },
+    "turbo-bf16-cuda": {
+      "name": "Qwen Image 2.1 Turbo, BF16 (NVIDIA)",
+      "backend": "cuda",
+      "revision": "diffsynth-2.2.5",
+      "platform": "linux-x86_64",
+      "min_memory_gb": 24,
+      "experimental": true,
+      "lora_base": "qwen-image-2.1",
+      "files": [
+        "cudat_transformer_model_00001_of_00002",
+        "cudat_transformer_model_00002_of_00002",
+        "cuda_processor_added_tokens",
+        "cuda_processor_chat_template",
+        "cuda_processor_merges",
+        "cuda_processor_preprocessor_config",
+        "cuda_processor_special_tokens_map",
+        "s8_processor_tokenizer",
+        "s8_processor_tokenizer_config",
+        "cuda_processor_video_preprocessor_config",
+        "cuda_processor_vocab",
+        "cuda_text_encoder_model_00001_of_00004",
+        "cuda_text_encoder_model_00002_of_00004",
+        "cuda_text_encoder_model_00003_of_00004",
+        "cuda_text_encoder_model_00004_of_00004",
+        "cuda_vae_model"
+      ]
+    },
+    "bf16-cuda": {
+      "name": "Qwen Image 2.1, BF16 (NVIDIA)",
+      "backend": "cuda",
+      "revision": "diffsynth-2.2.5",
+      "platform": "linux-x86_64",
+      "min_memory_gb": 24,
+      "experimental": true,
+      "lora_base": "qwen-image-2.1",
+      "files": [
+        "cuda_processor_added_tokens",
+        "cuda_processor_chat_template",
+        "cuda_processor_merges",
+        "cuda_processor_preprocessor_config",
+        "cuda_processor_special_tokens_map",
+        "s8_processor_tokenizer",
+        "s8_processor_tokenizer_config",
+        "cuda_processor_video_preprocessor_config",
+        "cuda_processor_vocab",
+        "cuda_text_encoder_model_00001_of_00004",
+        "cuda_text_encoder_model_00002_of_00004",
+        "cuda_text_encoder_model_00003_of_00004",
+        "cuda_text_encoder_model_00004_of_00004",
+        "cuda_transformer_model_00001_of_00002",
+        "cuda_transformer_model_00002_of_00002",
+        "cuda_vae_model"
+      ]
+    }
+  }
+}
