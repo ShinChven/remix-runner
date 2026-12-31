@@ -6,4 +6,4 @@ __pycache__/
 /outputs/
 /dist/
 .DS_Store
-/docs/*.local.md
+/docs/**/*.local.md

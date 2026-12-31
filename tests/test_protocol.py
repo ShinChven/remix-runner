@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from remix_runner.models import find_version
 from remix_runner.protocol import Hardware, ModelManifest, SessionRequest, Task, Timings
 
-PLAN = (Path(__file__).parents[1] / "docs" / "PLAN.md").read_text(encoding="utf-8")
+PLAN = (Path(__file__).parents[1] / "docs" / "design" / "PLAN.md").read_text(encoding="utf-8")
 SHA = "a" * 64
 
 

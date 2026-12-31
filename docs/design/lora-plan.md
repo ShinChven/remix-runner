@@ -424,7 +424,7 @@ top of a wrong Turbo strength.
 - Whole models from Civitai
 
 If there is no room for a model, its code can still be written and tested without it. It is then marked experimental, and
-the README says that it has not made a video yet.
+`docs/models.md` says that it has not made a video yet.
 
 ## 9. Tests
 

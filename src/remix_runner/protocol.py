@@ -1,4 +1,4 @@
-"""Message formats shared with the Remix Studio server (docs/PLAN.md, sections 4 and 6).
+"""Message formats shared with the Remix Studio server (docs/design/PLAN.md, sections 4 and 6).
 
 The server follows the same formats. JSON uses camelCase names, Python uses snake_case.
 
