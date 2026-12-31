@@ -578,7 +578,7 @@ NVIDIA libraries are Python.
 
 ```text
 remix-runner/
-├── docs/PLAN.md
+├── docs/design/PLAN.md
 ├── pyproject.toml
 ├── src/remix_runner/
 │   ├── cli.py            commands
