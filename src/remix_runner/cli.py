@@ -17,7 +17,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import __version__, aria, credentials, service
+from . import __version__, aria, credentials, lora_commands, service
 from .authorize import authorize, machine_name
 from .cache import InputCache
 from .client import Client, Offline, Refused, server_address
@@ -27,6 +27,7 @@ from .deploy import Deployer, set_active
 from .errors import Cancelled, InvalidRequest, RunnerError
 from .hardware import detect
 from .logs import event, setup_logging
+from .loras import MAX_LORAS, Loras
 from .models import all_versions, find_version
 from .models.base import GenerateRequest
 from .store import Store
@@ -290,6 +291,11 @@ def cmd_doctor(args, settings, store, cancel) -> int:
         active += 1
         print(f"  {version.key}: {'; '.join(found) or 'ready'}")
         problems += found
+    loras = Loras(store)
+    for lora in loras.all():
+        problem = loras.problem(lora)
+        print(f"  LoRA {lora.slug}: {problem or 'ready, for ' + ', '.join(lora.bases)}")
+        problems += [problem] if problem else []
     if not active:
         problems.append("no model version is active")
         print("  No model version is active. Run: remix-runner models deploy " + DEFAULT_MODEL)
@@ -302,6 +308,21 @@ def cmd_doctor(args, settings, store, cancel) -> int:
         problems.append(str(error))
         print(f"  {error}")
     return 1 if problems else 0
+
+
+def _wanted_loras(args, store: Store) -> list[tuple[str, float]]:
+    """Each --lora with the --lora-strength in the same place, or else with its own strength."""
+    if len(args.lora) > MAX_LORAS:
+        raise InvalidRequest(f"At most {MAX_LORAS} LoRAs can be used at once")
+    if len(args.lora_strength) > len(args.lora):
+        raise InvalidRequest("There are more --lora-strength than --lora")
+    loras = Loras(store)
+    found = [loras.find(name) for name in args.lora]
+    if len({lora.sha256 for lora in found}) != len(found):
+        raise InvalidRequest("The same LoRA is given twice")
+    given = args.lora_strength + [None] * (len(found) - len(args.lora_strength))
+    return [(lora.sha256, lora.strength if strength is None else strength)
+            for lora, strength in zip(found, given, strict=True)]
 
 
 def cmd_run_local(args, settings, store, cancel) -> None:
@@ -325,20 +346,24 @@ def cmd_run_local(args, settings, store, cancel) -> None:
         raise InvalidRequest(f"{output} already exists")
     output.parent.mkdir(parents=True, exist_ok=True)
 
+    wanted = _wanted_loras(args, store)
     console = Console()
     frames = {"first_frame": args.first_frame, "last_frame": args.last_frame}
     if (args.first_frame or args.last_frame) and not video:
         raise InvalidRequest(f"{version.name} makes images, so it takes no start or end frame")
     pictures = len(args.image) + sum(map(bool, frames.values()))
     console.say(f"{version.name}, {width}x{height}, seed {seed}, {pictures} input images")
-    fields = dict(version=version.key, width=width, height=height, references=pictures)
+    fields = dict(version=version.key, width=width, height=height, references=pictures,
+                  loras=len(wanted))
     event("local run started", **fields)
     began = time.monotonic()
-    with store.in_use(version) as files:
+    with store.in_use(version) as files, Loras(store).in_use(version, wanted) as loras:
+        for lora in loras:
+            console.say(f"With LoRA {lora.name}, strength {lora.strength:g}")
         request = GenerateRequest(
             prompt=prompt, width=width, height=height, seed=seed, output=output,
             references=tuple(args.image), **frames, stall_seconds=settings.stall_minutes * 60, duration=duration,
-            steps=args.steps,
+            steps=args.steps, loras=loras,
         )
         result = model.generate(version, files, request, console.progress, cancel)
     total = time.monotonic() - began
@@ -382,6 +407,7 @@ def build_parser() -> argparse.ArgumentParser:
     remove.add_argument("--revision", help="remove only this older revision")
     remove.add_argument("--yes", action="store_true", help="do not ask")
 
+    lora_commands.add_commands(commands)
     commands.add_parser("doctor", help="check hardware, disk, model files and connection").set_defaults(run=cmd_doctor)
 
     register = commands.add_parser("register", help="connect this runner to Remix Studio, through a link you authorize")
@@ -419,7 +445,10 @@ def build_parser() -> argparse.ArgumentParser:
     local.add_argument("--quality", help="images: 2K (default), 4K, or 0.5K for a quick test; "
                                          "videos: 360p to 1440p (default 768p, LTX 720p)")
     local.add_argument("--duration", type=int, help="seconds of video")
-    local.add_argument("--steps", type=int, help="MiniMax H3 videos: Mac 6 (default), 4 or 8; NVIDIA 8 (default) or 4")
+    local.add_argument("--steps", type=int, help="MiniMax H3 videos: 4, 8 or, for some versions, 6")
+    local.add_argument("--lora", action="append", default=[], help="one of your LoRAs; repeat for several")
+    local.add_argument("--lora-strength", action="append", default=[], type=lora_commands.strength,
+                       help="how strongly to apply it (default: its own); repeat in the order of --lora")
     local.add_argument("--seed", type=_seed, help="default: random")
     local.add_argument("--output", type=Path, help="default: a new file in outputs/")
     local.set_defaults(run=cmd_run_local)

@@ -181,6 +181,34 @@ class Deployer:
                     return
         raise DeployError(f"Could not download {item.path}: {last_error}")
 
+    def fetch_one(self, item: ModelFile, partial: Path, address: Callable[[], str]) -> None:
+        """Download one file that is not part of a model, and check it. `address` is asked before every try.
+
+        Addresses may hold a signature that lets anyone download, so no message shows them.
+        """
+        problem = ""
+        client = self.client or httpx.Client(timeout=60, follow_redirects=True)
+        with contextlib.nullcontext() if self.client else client:
+            for attempt in range(TRIES_PER_SOURCE):
+                if attempt and self.cancel.wait(self.retry_seconds * attempt):
+                    raise Cancelled
+                url = address()
+                try:
+                    self._fetch(client, url, partial, item)
+                    if self._hash(partial, item) == item.sha256:
+                        self.say(f"Downloaded and verified {item.path}")
+                        return
+                    aria.discard(partial)
+                    problem = "the SHA-256 does not match"
+                except httpx.HTTPStatusError as error:
+                    problem = f"the file server answered with error {error.response.status_code}"
+                except httpx.HTTPError as error:
+                    problem = type(error).__name__
+                except (OSError, DeployError) as error:
+                    problem = str(error)
+                self.say(f"Problem with {item.path}: {problem}")
+        raise DeployError(f"Could not download {item.path}: {problem}")
+
     def _fetch(self, client: httpx.Client, url: str, partial: Path, item: ModelFile) -> None:
         size = partial.stat().st_size if partial.exists() else 0
         in_pieces = aria.control_file(partial).exists()

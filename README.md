@@ -10,6 +10,8 @@ The computer only makes outgoing connections, so nothing needs to be opened to t
 | `minimax-h3-image@bf16` | Mac with Apple Silicon | Shared | 32 GB | 92.9 GB | Experimental, not run yet |
 | `minimax-h3-video@flash-int8` | Mac with Apple Silicon | Shared | 48 GB | 37.4 GB | Experimental, see [Make videos](#make-videos-on-a-mac) |
 | `minimax-h3-video@flash-frames-int8` | Mac with Apple Silicon | Shared | 48 GB | 36.4 GB | Experimental, start and end frame, see [Start and end frames](#start-and-end-frames) |
+| `minimax-h3-video@int4` | Mac with Apple Silicon | Shared | 64 GB | 45.0 GB | Experimental, never run, reference images, [takes LoRAs](#loras) |
+| `minimax-h3-video@frames-int4` | Mac with Apple Silicon | Shared | 64 GB | 41.2 GB | Experimental, never run, start and end frame, [takes LoRAs](#loras) |
 | `ltx-2.5-video@int8` | Mac with Apple Silicon | Shared | 64 GB | 42.4 GB | Experimental, not run yet, see [LTX-2.5 videos](#ltx-25-videos) |
 | `ltx-2.5-video@int4` | Mac with Apple Silicon | Shared | 48 GB | 26.3 GB | Experimental, small clips made on an M1 Max with 64 GB, see [LTX-2.5 videos](#ltx-25-videos) |
 | `minimax-h3-image@int8-cuda` | Linux with an NVIDIA GPU | 24 GB | 30 GB | 47.5 GB | Experimental, only a small image made on Colab so far |
@@ -104,7 +106,7 @@ lists what each size needs, and how to make room.
 
 The model is [HyperFlow H3 Flash](https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-REF2VA-MLX-Serve-8bit),
 a faster version of MiniMax H3. It runs in [mlx-serve](https://github.com/ddalcu/mlx-serve), which is downloaded
-with it and only runs during a job. Its license does not cover use in the EU, the UK, South Korea or the US.
+with it and only runs during a job.
 
 ### Start and end frames
 
@@ -124,6 +126,26 @@ remix-runner run-local --model minimax-h3-video@flash-frames-int8 --first-frame 
 ```
 
 On an M1 Max with 64 GB, a 5-second 640x352 clip with 4 steps took 5 min 10 s and 21.8 GB of memory.
+
+### Standard H3, for LoRAs
+
+Flash cannot take LoRAs, because parts of the model were removed from it. These two are the standard model in 4 bits,
+with a Turbo LoRA that makes it fast. Your own [LoRAs](#loras) go on top. **Neither has made a video yet.**
+
+For reference images. It needs at least one image in every job, and works in 8 steps, or 4 with `run-local --steps 4`:
+
+```bash
+remix-runner models deploy minimax-h3-video@int4
+```
+
+For a start frame, an end frame or both:
+
+```bash
+remix-runner models deploy minimax-h3-video@frames-int4
+```
+
+They share the text encoder and decoders with Flash. Beside both Flash versions, `int4` downloads about 23 GB and
+`frames-int4` about 19 GB. Keep Flash for faster videos without a LoRA.
 
 ## Make videos on NVIDIA
 
@@ -304,9 +326,66 @@ Both used 33.3 GB of memory. `int8` has files that are 16 GB larger, so expect i
 Choose a start and an end frame that the scene can move between in the length of the clip. If they are too different,
 the video cuts from one to the other.
 
-LTX has its own [license](https://huggingface.co/ddalcu/LTX-2.5-MLX-Serve-4bit/blob/main/LICENSE.md). Companies with
-10 million US dollars or more in yearly revenue need a paid license from Lightricks, and it has rules on acceptable
-use and on disclosing that a video is machine-made. Read it before you use the model.
+## LoRAs
+
+**This is new and experimental.** So far only `ltx-2.5-video@int4` has made short clips with a LoRA. A LoRA is a small file that adds a style, a
+character or an object to a model.
+
+| Main model | For `--for` | Works with |
+|---|---|---|
+| MiniMax H3 with reference images | `minimax-h3-ref2va` | `minimax-h3-video@int4`, and the NVIDIA versions without `frames-` |
+| MiniMax H3 with a start and end frame | `minimax-h3-fl2va` | `minimax-h3-video@frames-int4`, and the NVIDIA versions with `frames-` |
+| LTX-2.5 | `ltx-2.5` | `ltx-2.5-video@int8` and `int4` on a Mac |
+
+The Flash versions, LTX-2.5 on NVIDIA and H3 Image take no LoRAs.
+
+### Get one from Civitai
+
+Make a token in your [Civitai](https://civitai.com) account settings under **API keys**, and save it once. Searching
+works without one.
+
+```bash
+remix-runner civitai login
+```
+
+Find a LoRA, or copy the link of its page:
+
+```bash
+remix-runner loras search "3d animation" --for ltx-2.5
+```
+
+```bash
+remix-runner loras add "https://civitai.com/models/2895989?modelVersionId=3273961" --for ltx-2.5
+```
+
+Without `--for`, it asks which main model the LoRA is for. The page may hold versions for several models, so if the link
+names no version, it lists them and asks. Before downloading, it shows the size and asks. The file is checked against
+Civitai's SHA-256, and its layers against the main model: a LoRA for another model is refused.
+
+A `.safetensors` file you already have works too:
+
+```bash
+remix-runner loras add my-style.safetensors --for minimax-h3-ref2va --name "My Style" --trigger "neon style"
+```
+
+This sends the file's SHA-256 to Civitai, never the file, to look up its name and trigger words. `--no-lookup` skips that.
+
+The check cannot tell a LoRA for reference images from one for start and end frames, because both models have the same
+layers. If you want to try one with both, repeat `--for`.
+
+### Use it
+
+A running runner reports the LoRA by itself. In Remix Studio, choose a model that takes LoRAs in a video project, then
+**LoRA** in the menu that adds images and libraries. Set its strength there, and put its trigger words in the prompt. A
+job can use up to 4 LoRAs. Without Remix Studio:
+
+```bash
+remix-runner run-local --model ltx-2.5-video@int4 --lora my-style --lora-strength 0.8 --prompt "neon style, a boat on a pond"
+```
+
+`remix-runner loras list` shows your LoRAs, `loras remove` deletes one, and `loras check <file>` says which main models a
+file fits without adding it. `loras add --help` lists the other options. The Turbo LoRAs that make a model fast are part
+of the model's own files and are not in this list.
 
 ## Set up on Google Colab
 
@@ -414,8 +493,8 @@ remix-runner run-local --image cup.png --prompt "Make the cup in <Picture 1> gre
 `--quality` is `2K` (default), `4K`, or `0.5K` for a quick test. `--aspect-ratio` is 1:1, 5:4, 4:5,
 4:3, 3:4, 3:2, 2:3, 16:9, 9:16, 2:1, 1:2, 21:9, 9:21, 3:1 or 1:3.
 
-To make a video, name the model. `--quality` is then `768p` (default), or `360p` to `1440p`. `--steps` is 6
-(default), 4 for speed or 8 for quality:
+To make a video, name the model. `--quality` is then `768p` (default), or `360p` to `1440p`. For Flash,
+`--steps` is 6 (default), 4 for speed or 8 for quality:
 
 ```bash
 remix-runner run-local --model minimax-h3-video@flash-int8 --prompt "A red boat drifts on a pond" --aspect-ratio 16:9 --duration 5
@@ -437,9 +516,11 @@ They are linked to, never changed. With `--move` they move into the runner's own
 |---|---|
 | `~/.config/remix-runner/config.toml` | Settings, all optional |
 | `~/.local/share/remix-runner/models` | Models, and which are active |
+| `~/.local/share/remix-runner/models/loras` | Your LoRAs, one folder each |
 | `~/.local/share/remix-runner/inputs` | Reference files kept for the next job. `remix-runner cache clear` empties it |
 | `~/.local/share/remix-runner/logs` | Logs. They never contain prompts or secrets |
 | macOS Keychain, elsewhere `~/.config/remix-runner/secret.json` | The client secret |
+| macOS Keychain, elsewhere `~/.config/remix-runner/civitai.json` | The Civitai token. `CIVITAI_TOKEN` in the environment is used instead if set |
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -467,6 +548,4 @@ The design is in [docs/PLAN.md](docs/PLAN.md).
 
 ## License
 
-[MIT](LICENSE). The models have licenses of their own: see the
-[MiniMax H3 Image license](https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/main/LICENSE) and the
-[MiniMax H3 license](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE).
+[MIT](LICENSE)

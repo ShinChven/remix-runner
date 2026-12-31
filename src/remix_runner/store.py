@@ -85,7 +85,7 @@ class Store:
     @contextlib.contextmanager
     def edit(self) -> Iterator[dict[str, Deployment]]:
         """Change the state. Nothing is saved if the block raises."""
-        with self._lock("state"):
+        with self.lock("state"):
             state = self.read()
             yield state
             text = json.dumps({"deployments": {k: asdict(v) for k, v in state.items()}}, indent=2)
@@ -99,7 +99,7 @@ class Store:
     # Locks. The system releases them if the process dies.
 
     @contextlib.contextmanager
-    def _lock(self, name: str, *, shared=False, wait=True) -> Iterator[None]:
+    def lock(self, name: str, *, shared=False, wait=True) -> Iterator[None]:
         folder = self.root / "locks"
         folder.mkdir(parents=True, exist_ok=True)
         with (folder / f"{name}.lock").open("a") as file:
@@ -111,7 +111,7 @@ class Store:
     def deploying(self) -> Iterator[None]:
         """Only one deployment or removal at a time."""
         try:
-            lock = self._lock("deploy", wait=False)
+            lock = self.lock("deploy", wait=False)
             lock.__enter__()
         except BlockingIOError as error:
             raise RunnerError("Another deployment or removal is already running") from error
@@ -123,7 +123,7 @@ class Store:
     @contextlib.contextmanager
     def in_use(self, version: Version) -> Iterator[Path]:
         """Hold the active files of a version while a job runs, so they cannot be removed."""
-        with self._lock(version.key, shared=True):
+        with self.lock(version.key, shared=True):
             deployment = self.read().get(version.key)
             if not deployment or not deployment.current:
                 raise ModelNotReady(f"{version.key} is not deployed. Run: remix-runner models deploy {version.key}")
@@ -142,7 +142,7 @@ class Store:
 
     def not_in_use(self, version: Version):
         """Wait for running jobs that use a version to finish."""
-        return self._lock(version.key)
+        return self.lock(version.key)
 
     # Files
 

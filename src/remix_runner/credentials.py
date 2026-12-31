@@ -20,6 +20,9 @@ from .hardware import on_colab
 
 SERVER, CLIENT_ID, CLIENT_SECRET = "REMIX_RUNNER_SERVER", "REMIX_RUNNER_CLIENT_ID", "REMIX_RUNNER_CLIENT_SECRET"
 KEYCHAIN_SERVICE = "remix-runner"
+CIVITAI_TOKEN = "CIVITAI_TOKEN"
+# What the token is saved under. Remix Studio's client IDs start with "runner_".
+CIVITAI_ACCOUNT = "civitai-token"
 # The user's own keychain. Tests put the path of a temporary one here.
 KEYCHAIN: list[str] = []
 SAFE = re.compile(r"[A-Za-z0-9._-]{1,200}")
@@ -74,15 +77,51 @@ def save(credential: Credential) -> None:
     if not SAFE.fullmatch(credential.client_id) or not SAFE.fullmatch(credential.client_secret):
         raise RunnerError("The client ID or secret contains characters that Remix Studio never uses")
     if has_keychain():
-        # Through stdin, because other programs can see a command's arguments.
-        line = (f"add-generic-password -U -s {KEYCHAIN_SERVICE} -a {credential.client_id} "
-                f"-w {credential.client_secret} {' '.join(KEYCHAIN)}\n")
-        subprocess.run(["/usr/bin/security", "-i"], input=line, text=True, capture_output=True, check=False)
-        if _read_secret(credential.client_id) != credential.client_secret:
-            raise RunnerError("The secret could not be saved in the Keychain. Unlock it and try again")
+        _save_in_keychain(credential.client_id, credential.client_secret)
     else:
         _write_private(_secret_file(), json.dumps({credential.client_id: credential.client_secret}))
     _set_lines({"server": credential.server, "client_id": credential.client_id})
+
+
+def _save_in_keychain(account: str, secret: str) -> None:
+    # Through stdin, because other programs can see a command's arguments.
+    line = f"add-generic-password -U -s {KEYCHAIN_SERVICE} -a {account} -w {secret} {' '.join(KEYCHAIN)}\n"
+    subprocess.run(["/usr/bin/security", "-i"], input=line, text=True, capture_output=True, check=False)
+    if _read_secret(account) != secret:
+        raise RunnerError("The secret could not be saved in the Keychain. Unlock it and try again")
+
+
+def civitai_token() -> str | None:
+    return os.environ.get(CIVITAI_TOKEN) or _read_secret(CIVITAI_ACCOUNT, _civitai_file())
+
+
+def save_civitai_token(token: str) -> None:
+    check_civitai_token(token)
+    if has_keychain():
+        _save_in_keychain(CIVITAI_ACCOUNT, token)
+    else:
+        _write_private(_civitai_file(), json.dumps({CIVITAI_ACCOUNT: token}))
+
+
+def check_civitai_token(token: str) -> None:
+    if not SAFE.fullmatch(token):
+        raise RunnerError("This is not a Civitai token: it is empty or has characters that tokens never have")
+
+
+def forget_civitai_token() -> bool:
+    """Whether there was one."""
+    found = _read_secret(CIVITAI_ACCOUNT, _civitai_file()) is not None
+    if has_keychain():
+        subprocess.run(["/usr/bin/security", "delete-generic-password", "-s", KEYCHAIN_SERVICE, "-a", CIVITAI_ACCOUNT,
+                        *KEYCHAIN], capture_output=True, check=False)
+    else:
+        _civitai_file().unlink(missing_ok=True)
+    return found
+
+
+def _civitai_file() -> Path:
+    """Apart from secret.json, which connecting to Remix Studio writes anew."""
+    return config_dir() / "civitai.json"
 
 
 def _write_private(path: Path, text: str) -> None:
@@ -95,10 +134,10 @@ def _write_private(path: Path, text: str) -> None:
     partial.replace(path)
 
 
-def _read_secret(client_id: str) -> str | None:
+def _read_secret(client_id: str, file: Path | None = None) -> str | None:
     if not has_keychain():
         try:
-            return json.loads(_secret_file().read_text(encoding="utf-8")).get(client_id)
+            return json.loads((file or _secret_file()).read_text(encoding="utf-8")).get(client_id)
         except (OSError, ValueError, AttributeError):
             return None
     found = subprocess.run(

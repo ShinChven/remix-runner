@@ -36,6 +36,10 @@ class Version:
     min_memory_gb: int
     experimental: bool
     files: tuple[ModelFile, ...]
+    # The weights its LoRAs must be made for: a key of lora_files.BASES. None when it takes no LoRAs.
+    lora_base: str | None = None
+    # Whether H3's time layers were shrunk. LoRA layers for the full ones do not fit it.
+    pruned: bool = False
 
     @property
     def key(self) -> str:
@@ -59,6 +63,15 @@ def load_versions(model_id: str, path: Path) -> dict[str, Version]:
 
 
 @dataclass(frozen=True)
+class LoraUse:
+    """A LoRA for one job. `path` is the user's own file, which must not be changed."""
+
+    path: Path
+    strength: float
+    name: str
+
+
+@dataclass(frozen=True)
 class GenerateRequest:
     prompt: str
     width: int
@@ -75,6 +88,8 @@ class GenerateRequest:
     duration: int | None = None
     # Steps to render in. None for the model's own choice.
     steps: int | None = None
+    # At most loras.MAX_LORAS, all made for the version's `lora_base`.
+    loras: tuple[LoraUse, ...] = ()
 
 
 @dataclass(frozen=True)

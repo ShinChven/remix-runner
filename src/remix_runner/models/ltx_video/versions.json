@@ -276,6 +276,7 @@
       "platform": "macos-arm64",
       "min_memory_gb": 64,
       "experimental": true,
+      "lora_base": "ltx-2.5",
       "files": [
         "int8_transformer",
         "int8_text_encoder",
@@ -306,6 +307,7 @@
       "platform": "macos-arm64",
       "min_memory_gb": 48,
       "experimental": true,
+      "lora_base": "ltx-2.5",
       "files": [
         "int4_transformer",
         "int4_text_encoder",
