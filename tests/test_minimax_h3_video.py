@@ -10,11 +10,13 @@ import threading
 import time
 
 import pytest
+from lora_data import h3_lora, write
 from PIL import Image
 
 from remix_runner.errors import Cancelled, GenerationFailed, InvalidRequest
+from remix_runner.lora_files import read
 from remix_runner.models import find_version
-from remix_runner.models.base import GenerateRequest
+from remix_runner.models.base import GenerateRequest, LoraUse
 from remix_runner.models.minimax_h3_video import mlx
 from remix_runner.models.minimax_h3_video.manifest import (
     ASPECT_RATIOS,
@@ -257,3 +259,50 @@ def test_a_clip_too_large_for_the_engine_is_refused_with_the_length_that_fits(tm
 def test_a_large_clip_gets_more_time_before_it_counts_as_stuck(tmp_path):
     assert mlx.stall_seconds(request(tmp_path, size=(640, 352)), 5) == 1800
     assert mlx.stall_seconds(request(tmp_path, size=(1920, 1088)), 5) > 4 * 3600
+
+
+def folder_of(version, folder):
+    """Stand-ins for the files of a version beside the engine that is already there."""
+    for item in version.files:
+        path = folder / item.path
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(item.path)
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("name, steps, turbo", [
+    ("int4", None, "turbo_8step"), ("int4", 4, "turbo_4step"), ("frames-int4", None, "turbo_lora"),
+])
+def test_the_standard_model_uses_its_turbo_lora_and_the_users_own(files, tmp_path, cancel, monkeypatch, name, steps,
+                                                                 turbo):
+    _, version = find_version(f"minimax-h3-video@{name}")
+    folder_of(version, files)
+    lora = write(tmp_path / "neon.safetensors", h3_lora(alpha=0.5))
+    picture = tmp_path / "ok.png"
+    Image.new("RGB", (64, 64)).save(picture)
+    seen = {}
+    run_stage = mlx.run_stage
+
+    def watch(command, **options):
+        run_stage(command, **options)
+        asked = json.loads((mlx.Path(command[-1]) / "request.json").read_text())
+        [path] = asked["body"]["lora_paths"]
+        seen.update(asked["body"], scale=read(mlx.Path(path)).parts[0].scale,
+                    turbo_file=(mlx.Path(asked["model"]) / mlx.TURBO).read_text())
+
+    monkeypatch.setattr(mlx, "run_stage", watch)
+    asked = dataclasses.replace(
+        request(tmp_path, references=[picture] if name == "int4" else ()), steps=steps,
+        loras=(LoraUse(lora, 0.8, "Neon"),))
+    mlx.generate(version, files, asked, lambda p: None, cancel)
+    # The file's own strength is in the copy, and only the user's is sent beside it: neither applies twice.
+    assert seen["lora_scales"] == [0.8] and seen["scale"] == 0.5
+    assert seen["turbo"] is True and turbo in seen["turbo_file"]
+
+
+def test_the_standard_reference_model_needs_a_picture(tmp_path, monkeypatch):
+    monkeypatch.setattr(mlx, "find_ffmpeg", lambda: "/usr/bin/ffmpeg")
+    _, version = find_version("minimax-h3-video@int4")
+    with pytest.raises(InvalidRequest, match="at least one reference image"):
+        mlx.generate(version, tmp_path, request(tmp_path), lambda p: None, threading.Event())

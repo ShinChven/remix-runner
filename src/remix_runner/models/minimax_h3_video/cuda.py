@@ -18,6 +18,7 @@ from pathlib import Path
 from ...errors import GenerationFailed, InvalidRequest, ModelNotReady
 from ...hardware import Gpu, detect, nvidia_gpu
 from ...logs import event
+from ...lora_files import time_width, write_copies, write_copy
 from ...protocol import Hardware, Stage
 from ..base import GenerateRequest, GenerateResult, Progress, ProgressCallback, Version
 from ..minimax_h3_image.cuda import stage_environment
@@ -99,7 +100,7 @@ def model_paths(version: Version, files: Path) -> dict:
     """The files of a version, by what the library does with them."""
     paths = [item.path for item in version.files]
     weights = [path for path in paths if path.endswith(".safetensors") and "_turbo_" not in path]
-    loras = {int(path.split("_turbo_")[1].split("step")[0]): path for path in paths if "_turbo_" in path}
+    turbo = {int(path.split("_turbo_")[1].split("step")[0]): path for path in paths if "_turbo_" in path}
     processor = next(path for path in paths if path.endswith("/processor/tokenizer.json"))
 
     def of(*words: str) -> str:
@@ -110,7 +111,7 @@ def model_paths(version: Version, files: Path) -> dict:
         "text": of("text"),
         "video_vae": of("video_vae"),
         "audio_vae": of("audio_vae"),
-        "loras": {steps: str(files / path) for steps, path in loras.items()},
+        "turbo": {steps: str(files / path) for steps, path in turbo.items()},
         "processor": str((files / processor).parent),
     }
 
@@ -145,10 +146,12 @@ def generate(
     if gpu is None:
         raise ModelNotReady("The NVIDIA GPU is gone: nvidia-smi found none")
     paths = model_paths(version, files)
-    paths["lora"] = paths.pop("loras")[steps]
+    turbo = paths.pop("turbo")[steps]
 
     def job(work: Path) -> dict:
         return {
+            "loras": [turbo_copy(version, Path(turbo), work, cancel),
+                      *write_copies(version, request.loras, work, cancel)],
             "num_frames": frames_to_render(duration), "duration": duration, "fps": FPS, "steps": steps,
             "flow_shift": FLOW_SHIFT, "paths": paths, "keyframes": keyframes(frames, request, work),
             "references": [str(as_png(path, work / f"reference-{number}.png"))
@@ -158,6 +161,17 @@ def generate(
 
     return run_gpu(request, progress, cancel, gpu, stage=f"{__package__}.cuda_stage", job=job,
                    stall_seconds=stall_seconds(request, duration))
+
+
+def turbo_copy(version: Version, turbo: Path, work: Path, cancel: threading.Event) -> dict:
+    """The Turbo LoRA in the form the library reads right.
+
+    The library ignores the strength in the file's notes. It also joins the separate q, k and v layers for MiniMax's own
+    model files, which hold them in another order than the files used here, and would mix them up without a word.
+    """
+    path = work / "turbo.safetensors"
+    layers = write_copy(turbo, path, version.lora_base, time_width(version), complete=True, cancel=cancel)
+    return {"path": str(path), "strength": 1.0, "layers": layers}
 
 
 def keyframes(frames: dict[str, Path], request: GenerateRequest, work: Path) -> list[tuple[int, str]]:

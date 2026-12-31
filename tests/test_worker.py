@@ -1,3 +1,5 @@
+import json
+import shutil
 import threading
 import time
 from types import SimpleNamespace
@@ -23,7 +25,7 @@ class FakeModel:
     id = "fake"
 
     def __init__(self):
-        self.version = SimpleNamespace(key="fake@v1", id="v1", name="Fake", revision="r1")
+        self.version = SimpleNamespace(key="fake@v1", id="v1", name="Fake", revision="r1", lora_base=None)
         self.versions = {"v1": self.version}
         self.step_seconds = 0.01
         self.requests = []
@@ -62,7 +64,8 @@ class FakeModel:
 
 
 class FakeStore:
-    def __init__(self):
+    def __init__(self, root):
+        self.root = root
         revision = SimpleNamespace(problem=lambda: None)
         self.deployment = SimpleNamespace(active=True, current="r1", revisions={"r1": revision})
 
@@ -72,6 +75,10 @@ class FakeStore:
     def in_use(self, version):
         import contextlib
         return contextlib.nullcontext("files")
+
+    def lock(self, name, *, shared=False, wait=True):
+        import contextlib
+        return contextlib.nullcontext()
 
 
 @pytest.fixture
@@ -104,7 +111,8 @@ def make(server, model, lines, tmp_path):
         console = SimpleNamespace(say=lines.append, progress=lambda p: None, restart=lambda: None)
         client = Client(server.url, "runner_1", secret)
         cache = InputCache(tmp_path / "inputs", 10_000_000)
-        worker = Worker(client, cache, FakeStore(), Settings(tmp_path, **settings), "install-1", console)
+        store = FakeStore(tmp_path / "models")
+        worker = Worker(client, cache, store, Settings(tmp_path, **settings), "install-1", console)
         worker.result = None
 
         def run():
@@ -405,3 +413,52 @@ def test_frames_reach_the_model_by_role(server, model, make, monkeypatch):
     wait_for(lambda: server.completed and server.failed)
     assert seen == [((), PNG_B, PNG_A)]
     assert "one start frame" in server.failed[0][1]["message"]
+
+
+@pytest.fixture
+def lora(model, tmp_path):
+    """A LoRA that is already on the machine, for a model that takes LoRAs."""
+    model.version.lora_base, model.version.pruned = "ltx-2.5", False
+    folder = tmp_path / "models" / "loras" / "neon"
+    folder.mkdir(parents=True)
+    file = folder / "lora.safetensors"
+    file.write_bytes(b"lora")
+    (folder / "info.json").write_text(json.dumps({
+        "name": "Neon", "sha256": "a" * 64, "bytes": 4, "mtime_ns": file.stat().st_mtime_ns, "bases": ["ltx-2.5"],
+        "strength": 0.8, "trigger": "neon style"}))
+    return folder
+
+
+def test_loras_are_offered_and_reach_the_model(server, model, make, lora):
+    server.add_task(options={"aspectRatio": "1:1", "quality": "2K", "loras": [{"key": "a" * 64, "strength": 0.5}]})
+    make()
+    wait_for(lambda: server.completed)
+    assert server.sessions[0]["models"][0]["loras"] == {
+        "max": 4, "items": [{"key": "a" * 64, "name": "Neon", "strength": 0.8, "trigger": "neon style",
+                             "partial": False}]}
+    [used] = model.requests[0].loras
+    assert (used.path, used.strength, used.name) == (lora / "lora.safetensors", 0.5, "Neon")
+
+
+def test_a_lora_added_or_removed_is_reported_without_a_restart(server, make, lora):
+    make()
+    wait_for(lambda: server.sessions)
+    shutil.rmtree(lora)
+    wait_for(lambda: len(server.sessions) > 1, seconds=15)
+    assert server.sessions[-1]["models"][0]["loras"] == {"max": 4, "items": []}
+
+
+@pytest.mark.parametrize("keys", [["b" * 64], ["a" * 64] * 2, [letter * 64 for letter in "abcde"]])
+def test_loras_that_cannot_be_used_fail_the_job(server, model, make, lora, keys):
+    server.add_task(options={"loras": [{"key": key, "strength": 1} for key in keys]})
+    make()
+    wait_for(lambda: server.failed)
+    assert not model.requests and "LoRA" in server.failed[0][1]["message"]
+
+
+def test_a_model_without_loras_refuses_them_and_offers_none(server, model, make):
+    server.add_task(options={"loras": [{"key": "a" * 64, "strength": 1}]})
+    make()
+    wait_for(lambda: server.failed)
+    assert "takes no LoRAs" in server.failed[0][1]["message"] and not model.requests
+    assert "loras" not in server.sessions[0]["models"][0]

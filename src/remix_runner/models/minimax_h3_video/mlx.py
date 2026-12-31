@@ -1,4 +1,8 @@
-"""Apple Silicon backend. Runs mlx-serve for one job, in a process of its own, so that ending it frees the GPU."""
+"""Apple Silicon backend. Runs mlx-serve for one job, in a process of its own, so that ending it frees the GPU.
+
+Flash makes a clip in few steps by itself. The standard model does so with a Turbo LoRA, and only that one can also take
+the user's own LoRAs.
+"""
 
 from __future__ import annotations
 
@@ -12,14 +16,17 @@ from pathlib import Path
 
 from ...errors import GenerationFailed, InvalidRequest, ModelNotReady
 from ...logs import event
+from ...lora_files import write_copies
 from ...protocol import Hardware, Stage
 from ..base import GenerateRequest, GenerateResult, Progress, ProgressCallback, Version
 from ..stages import keep_awake, run_stage, work_folder
-from .manifest import DURATIONS, FPS, STEPS, check_clip, frames_to_render
+from .manifest import DURATIONS, FPS, check_clip, frames_to_render, steps_on_mac
 from .pictures import as_png, check_pictures
 
 # The service does not have Homebrew on its PATH.
 FFMPEG_FOLDERS = ("/opt/homebrew/bin", "/usr/local/bin")
+# The name mlx-serve looks for in the model's folder.
+TURBO = "turbo_lora.safetensors"
 
 
 def check_machine(version: Version, hardware: Hardware) -> list[str]:
@@ -54,20 +61,42 @@ def generate(
     if not ffmpeg:
         raise ModelNotReady("ffmpeg is not installed. Run: brew install ffmpeg")
     frames = check_pictures(version, request)
-    duration, steps = request.duration or DURATIONS[0], request.steps or STEPS[0]
-    if steps not in STEPS:
-        raise InvalidRequest(f"The model makes a clip in {', '.join(map(str, sorted(STEPS)))} steps, not {steps}")
+    if version.id == "int4" and not request.references:
+        raise InvalidRequest(f"{version.name} needs at least one reference image")
+    allowed = steps_on_mac(version.id)
+    duration, steps = request.duration or DURATIONS[0], request.steps or allowed[0]
+    if steps not in allowed:
+        raise InvalidRequest(f"The model makes a clip in {', '.join(map(str, sorted(allowed)))} steps, not {steps}")
     check_clip(request.width, request.height, duration)
+    body = {"num_frames": frames_to_render(duration), "steps": steps}
+    turbo = turbo_file(version, steps)
+    if turbo:
+        body["turbo"] = True
     return run_engine(
         version, files, request, progress, cancel, ffmpeg=ffmpeg, frames=frames, duration=duration,
-        body={"num_frames": frames_to_render(duration), "steps": steps},
-        stall_seconds=stall_seconds(request, duration),
+        body=body, turbo=turbo, stall_seconds=stall_seconds(request, duration),
     )
+
+
+def turbo_file(version: Version, steps: int) -> str | None:
+    """The version's Turbo LoRA for a number of steps. None for a version that needs none."""
+    paths = [item.path for item in version.files]
+    return TURBO if TURBO in paths else next((path for path in paths if f"_turbo_{steps}step_" in path), None)
+
+
+def folder_with_turbo(files: Path, turbo: str, folder: Path) -> Path:
+    """The model's folder as mlx-serve wants it, with one of several Turbo LoRAs. Holds only links."""
+    folder.mkdir()
+    for path in files.iterdir():
+        if path.is_file():
+            (folder / path.name).symlink_to(path)
+    (folder / TURBO).symlink_to(files / turbo)
+    return folder
 
 
 def run_engine(
     version: Version, files: Path, request: GenerateRequest, progress: ProgressCallback, cancel: threading.Event,
-    *, ffmpeg: str, frames: dict[str, Path], duration: int, body: dict, stall_seconds: float,
+    *, ffmpeg: str, frames: dict[str, Path], duration: int, body: dict, stall_seconds: float, turbo: str | None = None,
 ) -> GenerateResult:
     """Make one checked clip with mlx-serve. `body` holds what is the model's own in the request to it."""
     engine = next(item.path for item in version.files if item.path.startswith("engine/"))
@@ -93,8 +122,12 @@ def run_engine(
             event("video finished", peak_memory_gb=round(peak / 1e9, 2))
 
     with work_folder() as work, keep_awake():
+        model = folder_with_turbo(files, turbo, work / "model") if turbo and turbo != TURBO else files
+        if loras := write_copies(version, request.loras, work, cancel):
+            body = {**body, "lora_paths": [lora["path"] for lora in loras],
+                    "lora_scales": [lora["strength"] for lora in loras]}
         (work / "request.json").write_text(json.dumps({
-            "engine": str(files / engine), "model": str(files), "ffmpeg": ffmpeg, "fps": FPS, "duration": duration,
+            "engine": str(files / engine), "model": str(model), "ffmpeg": ffmpeg, "fps": FPS, "duration": duration,
             "body": {
                 "prompt": request.prompt, "width": request.width, "height": request.height, "seed": request.seed,
                 "stream": True, **body,

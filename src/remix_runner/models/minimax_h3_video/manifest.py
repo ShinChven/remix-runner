@@ -19,13 +19,18 @@ ASPECT_RATIOS = (
 # The first of each is the default. 768p is the size the model is made for. Names give the short side.
 RESOLUTIONS = ("768p", "360p", "480p", "540p", "720p", "1080p", "1440p")
 DURATIONS = (5, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
-# The step counts the model was trained for.
+# The step counts that Flash, or the Turbo LoRA of a version, was trained for. The first is the default.
 STEPS = (6, 4, 8)
+REFERENCE_TURBO_STEPS = (8, 4)
 
 
 def takes_frames(version_id: str) -> bool:
     """Whether the version takes a start and an end frame in place of reference images."""
     return version_id == "flash-frames-int8" or version_id.startswith("frames-")
+
+
+def steps_on_mac(version_id: str) -> tuple[int, ...]:
+    return REFERENCE_TURBO_STEPS if version_id == "int4" else STEPS
 
 
 def output_size(aspect_ratio: str, resolution: str) -> tuple[int, int]:

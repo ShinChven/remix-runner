@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import inspect
 import json
-import struct
 import subprocess
 import sys
 import wave
@@ -31,21 +30,25 @@ def check_hooks() -> None:
             raise RuntimeError(f"DiffSynth-Studio changed {function.__qualname__}: no {', '.join(sorted(missing))}")
 
 
-def lora_strength(path: str) -> float:
-    """How strongly a LoRA was made to be applied: alpha / rank, from the header of its file.
+def add_loras(pipe, loras: list[dict]) -> None:
+    """Put the Turbo LoRA and the user's own on top of each other.
 
-    The library reads alpha only where it is stored as a layer. The Turbo LoRAs keep it in the file's notes.
+    Packed weights cannot take a LoRA merged into them, so each is applied while they run. The library only prints how
+    many layers it found, so count them: a LoRA that is left out would go unnoticed.
     """
-    with open(path, "rb") as file:
-        header = json.loads(file.read(struct.unpack("<Q", file.read(8))[0]))
-    alpha = header.pop("__metadata__", {}).get("alpha")
-    ranks = {entry["shape"][0] for name, entry in header.items() if ".lora_A." in name}
-    if alpha is None or len(ranks) != 1:
-        raise RuntimeError(f"{Path(path).name} does not say how strongly to apply it")
-    return float(alpha) / ranks.pop()
+    from diffsynth.pipelines.minimax_h3_audio_video import ModelConfig
+
+    def attached() -> int:
+        return sum(len(layer.lora_A_weights) for layer in pipe.dit.modules() if hasattr(type(layer), "lora_forward"))
+
+    for lora in loras:
+        before = attached()
+        pipe.load_lora(pipe.dit, ModelConfig(path=lora["path"]), alpha=lora["strength"], hotload=True)
+        if attached() - before != lora["layers"]:
+            raise RuntimeError(f"Only {attached() - before} of the {lora['layers']} layers of a LoRA were applied")
 
 
-def load_pipeline(paths: dict, plan: dict):
+def load_pipeline(paths: dict, plan: dict, loras: list[dict]):
     import torch
     from diffsynth.pipelines.minimax_h3_audio_video import MiniMaxH3Pipeline, ModelConfig
 
@@ -64,8 +67,7 @@ def load_pipeline(paths: dict, plan: dict):
         processor_config=ModelConfig(path=paths["processor"]),
         vram_limit=plan["gpu_limit_gb"],
     )
-    # Packed weights cannot take a LoRA merged into them, so it is applied while they run.
-    pipe.load_lora(pipe.dit, ModelConfig(path=paths["lora"]), alpha=lora_strength(paths["lora"]), hotload=True)
+    add_loras(pipe, loras)
     return pipe
 
 
@@ -138,7 +140,7 @@ def main(work: Path) -> None:
     import torch
 
     request = json.loads((work / "request.json").read_text())
-    pipe = load_pipeline(request["paths"], request["plan"])
+    pipe = load_pipeline(request["paths"], request["plan"], request["loras"])
     frames, waveform = render(pipe, request, send, torch.cuda.synchronize)
     # (channels, samples) in -1..1 -> the interleaved 16-bit samples a WAV file holds.
     sound = (waveform.float().clamp(-1, 1) * 32767).short().cpu()

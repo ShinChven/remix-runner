@@ -29,6 +29,7 @@ from .console import Console
 from .errors import Cancelled, InvalidRequest, ModelNotReady, RunnerError
 from .hardware import detect
 from .logs import event
+from .loras import MAX_LORAS, Loras
 from .models import MODELS, all_versions
 from .models.base import GenerateRequest, Model, Progress, Version
 from .models.stages import keep_awake, work_folder
@@ -109,6 +110,7 @@ class Worker:
         self.client = client
         self.cache = cache
         self.store = store
+        self.loras = Loras(store)
         self.settings = settings
         self.installation_id = installation_id
         self.console = console
@@ -186,8 +188,13 @@ class Worker:
                 continue
             if model.check_machine(version, hardware):
                 continue
-            manifests.append(model.manifest(version, small_images=self.settings.small_images))
+            manifests.append(self._offer(model, version))
         return manifests
+
+    def _offer(self, model: Model, version: Version) -> ModelManifest:
+        """What the model can do, with the LoRAs this machine has for it."""
+        offer = model.manifest(version, small_images=self.settings.small_images)
+        return offer.model_copy(update={"loras": self.loras.offer(version)}) if version.lora_base else offer
 
     def _open_session(self, replacing: str) -> None:
         """Go online, or come back after the server forgot the session. Two threads may notice at once."""
@@ -301,7 +308,7 @@ class Worker:
         while not self.stopping.is_set():
             session, asked = self._session, time.monotonic()
             try:
-                # A version was deployed, activated or broken since the server last heard.
+                # A version was deployed, activated or broken, or a LoRA added or removed, since the server last heard.
                 if not session or self._ready_models() != self._offered:
                     self._open_session(replacing=session)
                     session = self._session
@@ -379,7 +386,7 @@ class Worker:
         width, height, duration = self._check(task, model, version)
         suffix = "mp4" if task.output.type == "video" else "png"
         event("task started", task=task.id, attempt=task.attempt, version=version.key, width=width, height=height,
-              inputs=len(task.inputs))
+              inputs=len(task.inputs), loras=len(task.options.loras))
         self.console.restart()
         self.console.say(f"Job {task.id[:8]}: {version.name}, {width}x{height}, {len(task.inputs)} input files")
 
@@ -390,7 +397,12 @@ class Worker:
         def stopped() -> bool:
             return current.cancel.is_set()
 
-        with keep_awake(), self.cache.task() as fetch, work_folder() as work, self.store.in_use(version) as files:
+        wanted = [(item.key, item.strength) for item in task.options.loras]
+        with keep_awake(), self.cache.task() as fetch, work_folder() as work, self.store.in_use(version) as files, \
+                self.loras.in_use(version, wanted) as loras:
+            for lora in loras:
+                self.console.say(f"With LoRA {lora.name}, strength {lora.strength:g}")
+                current.log(f"With LoRA {lora.name}, strength {lora.strength:g}")
             references, frames = [], {}
             for item in task.inputs:
                 def download(to, item=item):
@@ -407,7 +419,7 @@ class Worker:
             request = GenerateRequest(
                 prompt=task.prompt, width=width, height=height, seed=seed, output=work / f"result.{suffix}",
                 references=tuple(references), **frames, duration=duration,
-                stall_seconds=self.settings.stall_minutes * 60,
+                stall_seconds=self.settings.stall_minutes * 60, loras=loras,
             )
             result = model.generate(version, files, request, report, current.cancel)
             stages = ", ".join(f"{stage} {seconds:.0f} s" for stage, seconds in result.stage_seconds.items())
@@ -442,6 +454,11 @@ class Worker:
         frames = [item.role for item in task.inputs if item.role != "reference"]
         if len(set(frames)) != len(frames):
             raise InvalidRequest("A video has one start frame and one end frame at most")
+        wanted = [item.key for item in task.options.loras]
+        if wanted and version.lora_base is None:
+            raise InvalidRequest(f"{version.name} takes no LoRAs")
+        if len(wanted) > MAX_LORAS or len(set(wanted)) != len(wanted):
+            raise InvalidRequest(f"A job can use up to {MAX_LORAS} different LoRAs")
         ratio = task.options.aspect_ratio or offer.options.aspect_ratios[0]
         if task.output.type == "video":
             resolution = task.options.resolution or offer.options.resolutions[0]

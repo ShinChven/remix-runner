@@ -25,6 +25,8 @@ Name = Annotated[str, Field(min_length=1, max_length=200)]
 Slug = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9._-]{0,99}$")]
 Sha256 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 Seed = Annotated[int, Field(ge=0, le=2**32 - 1)]
+# Below 0 a LoRA works the other way round, which some are made for.
+Strength = Annotated[float, Field(ge=-4, le=4, allow_inf_nan=False)]
 
 
 class Strict(BaseModel):
@@ -76,6 +78,23 @@ class InputLimits(Strict):
     audio: MediaLimit | None = None
 
 
+class LoraOffer(Strict):
+    """A LoRA this runner has for a model."""
+
+    # The SHA-256 of the file, so that runners with the same file offer the same LoRA.
+    key: Sha256
+    name: Name
+    strength: Strength
+    trigger: Annotated[str, Field(max_length=1000)] | None = None
+    # Part of it does not fit this version, and is left out.
+    partial: bool = False
+
+
+class LoraSupport(Strict):
+    max: int = Field(ge=1)
+    items: list[LoraOffer] = []
+
+
 class ModelManifest(Strict):
     id: Slug
     name: Name
@@ -86,6 +105,8 @@ class ModelManifest(Strict):
     options: ModelOptions
     input_limits: InputLimits
     outputs: list[OutputType] = Field(min_length=1)
+    # None when the version takes no LoRAs.
+    loras: LoraSupport | None = None
 
 
 class SessionRequest(Strict):
@@ -156,12 +177,19 @@ class TaskInput(Strict):
         return self
 
 
+class TaskLora(Strict):
+    key: Sha256
+    strength: Strength
+
+
 class TaskOptions(Strict):
     aspect_ratio: Name | None = None
     quality: Name | None = None
     resolution: Name | None = None
     duration: int | None = Field(default=None, ge=1)
     seed: Seed | None = None
+    # Here and not beside `prompt`, because a runner too old for LoRAs refuses unknown options.
+    loras: list[TaskLora] = []
 
 
 class TaskOutput(Strict):

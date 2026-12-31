@@ -3,15 +3,15 @@
 import json
 import os
 import shutil
-import struct
 import subprocess
 import sys
 from types import SimpleNamespace
 
 import pytest
+from lora_data import h3_lora, write
 from PIL import Image
 
-from remix_runner import hardware
+from remix_runner import hardware, lora_files
 from remix_runner.errors import InvalidRequest
 from remix_runner.models import find_version
 from remix_runner.models.base import GenerateRequest
@@ -36,6 +36,15 @@ def gpu(monkeypatch, found):
     monkeypatch.setattr(cuda, "library_problem", lambda precision: None)
 
 
+def turbo_file(path, notes, extra=None):
+    """One attention layer as LightX2V stores it."""
+    tensors = h3_lora(rank=128)
+    if extra:
+        tensors |= {name.replace("transformer_blocks.0.attn.to_q", extra): value for name, value in tensors.items()
+                    if ".to_q." in name}
+    return write(path, tensors, notes)
+
+
 def test_every_precision_comes_in_both_modes():
     ids = {v.id for v in CUDA_VERSIONS}
     assert ids == {f"{prefix}{name}-cuda" for prefix in ("", "frames-") for name in cuda.PRECISIONS}
@@ -48,7 +57,9 @@ def test_each_version_has_the_files_the_backend_reads(found, tmp_path):
     frames = found.id.startswith("frames-")
     assert ("fl2va" in paths["dit"]) is frames and ("ref2va" in paths["dit"]) is not frames
     assert len({paths[part] for part in ("dit", "text", "video_vae", "audio_vae")}) == 4
-    assert set(paths["loras"]) == set(cuda.STEPS)
+    assert set(paths["turbo"]) == set(cuda.STEPS)
+    assert found.lora_base == ("minimax-h3-fl2va" if frames else "minimax-h3-ref2va")
+    assert found.pruned is ("full" not in found.id)
     assert paths["processor"].endswith("processor")
     assert len({item.path for item in found.files}) == len(found.files)
 
@@ -100,13 +111,16 @@ def test_job_reaches_the_stage(monkeypatch, tmp_path, cancel, name, pictures, ke
 
     monkeypatch.setattr(cuda, "run_stage", run_stage)
     monkeypatch.setattr(cuda, "memory_plan", lambda *args: {})
+    turbo = []
+    monkeypatch.setattr(cuda, "turbo_copy", lambda version, path, *rest: turbo.append(path.name) or {"path": "turbo"})
     given = {key: (picture,) if key == "references" else picture for key in pictures}
     request = GenerateRequest("a boat", 640, 352, 7, tmp_path / "out.mp4", duration=3, **given)
     result = MODEL.generate(version(name), tmp_path, request, lambda progress: None, cancel)
     assert result.path.read_bytes() == b"video"
     assert [index for index, _ in asked["keyframes"]] == keyframes
     assert len(asked["references"]) == ("references" in pictures)
-    assert asked["steps"] == 8 and asked["paths"]["lora"].endswith("8step_v1.0_768p_bf16.safetensors")
+    assert asked["steps"] == 8 and asked["loras"] == [{"path": "turbo"}] and "turbo" not in asked["paths"]
+    assert turbo[0].endswith("8step_v1.0_768p_bf16.safetensors")
 
 
 def test_other_step_counts_are_refused(monkeypatch, tmp_path, cancel):
@@ -116,22 +130,24 @@ def test_other_step_counts_are_refused(monkeypatch, tmp_path, cancel):
         MODEL.generate(version("nf4-cuda"), tmp_path, request, lambda progress: None, cancel)
 
 
-def lora_file(path, notes, ranks=(128, 128)):
-    header = {"__metadata__": notes} if notes else {}
-    for number, rank in enumerate(ranks):
-        for part, shape in (("A", [rank, 64]), ("B", [64, rank])):
-            header[f"transformer_blocks.{number}.attn.to_q.lora_{part}.default.weight"] = {
-                "dtype": "BF16", "shape": shape, "data_offsets": [0, 0]}
-    text = json.dumps(header).encode()
-    path.write_bytes(struct.pack("<Q", len(text)) + text)
-    return str(path)
+def test_loras_go_on_top_of_the_turbo_lora(monkeypatch, tmp_path):
+    pairs = []
 
+    class Layer:
+        def __init__(self):
+            self.lora_A_weights = []
 
-# The notes of the real files: 8 for three of the Turbo LoRAs, 128 for start/end frames in 4 steps.
-@pytest.mark.parametrize("alpha, strength", [("8", 0.0625), ("128", 1.0)])
-def test_turbo_lora_is_loaded_at_the_strength_its_file_gives(monkeypatch, tmp_path, alpha, strength):
-    loaded = []
-    pipe = SimpleNamespace(dit="dit", load_lora=lambda module, config, **options: loaded.append((module, options)))
+        def lora_forward(self):
+            pass
+
+    layers = [Layer(), Layer()]
+
+    def load_lora(module, config, **options):
+        pairs.append((config["path"], options))
+        for layer in layers[:1 if config["path"] == "bad" else 2]:
+            layer.lora_A_weights.append(1)
+
+    pipe = SimpleNamespace(dit=SimpleNamespace(modules=lambda: layers), load_lora=load_lora)
     library = SimpleNamespace(
         ModelConfig=lambda **settings: settings,
         MiniMaxH3Pipeline=SimpleNamespace(from_pretrained=lambda **settings: pipe),
@@ -141,15 +157,29 @@ def test_turbo_lora_is_loaded_at_the_strength_its_file_gives(monkeypatch, tmp_pa
     monkeypatch.setitem(sys.modules, "diffsynth.pipelines", SimpleNamespace())
     monkeypatch.setitem(sys.modules, "diffsynth.pipelines.minimax_h3_audio_video", library)
     paths = dict.fromkeys(("dit", "text", "video_vae", "audio_vae", "processor"), "file")
-    paths["lora"] = lora_file(tmp_path / "turbo.safetensors", {"alpha": alpha})
-    cuda_stage.load_pipeline(paths, {"text_encoder": "memory", "gpu_limit_gb": 20})
-    assert loaded == [("dit", {"alpha": strength, "hotload": True})]
+    plan = {"text_encoder": "memory", "gpu_limit_gb": 20}
+    turbo, own = ({"path": "turbo", "strength": 1.0, "layers": 2}, {"path": "own", "strength": 0.8, "layers": 2})
+    cuda_stage.load_pipeline(paths, plan, [turbo, own])
+    assert pairs == [("turbo", {"alpha": 1.0, "hotload": True}), ("own", {"alpha": 0.8, "hotload": True})]
+    with pytest.raises(RuntimeError, match="Only 1 of the 2 layers"):
+        cuda_stage.load_pipeline(paths, plan, [{**own, "path": "bad"}])
 
 
-@pytest.mark.parametrize("notes, ranks", [(None, (128,)), ({"alpha": "8"}, (128, 64)), ({"alpha": "8"}, ())])
-def test_lora_without_a_clear_strength_is_refused(tmp_path, notes, ranks):
-    with pytest.raises(RuntimeError, match="turbo.safetensors does not say"):
-        cuda_stage.lora_strength(lora_file(tmp_path / "turbo.safetensors", notes, ranks))
+# The notes of the real files: 8 for three of the Turbo LoRAs, 128 for start/end frames in 4 steps.
+@pytest.mark.parametrize("alpha, strength", [("8", 0.0625), ("128", 1.0)])
+def test_turbo_copy_carries_the_strength_its_file_gives(tmp_path, cancel, alpha, strength):
+    source = turbo_file(tmp_path / "source.safetensors", {"alpha": alpha})
+    copy = cuda.turbo_copy(version("int8-cuda"), source, tmp_path, cancel)
+    assert copy["strength"] == 1.0 and copy["layers"] == 1
+    [part] = lora_files.read(tmp_path / "turbo.safetensors").parts
+    assert part.name == "blocks.0.attn.qkv_proj" and part.rank == 384
+    assert part.scale == strength
+
+
+def test_a_turbo_lora_that_does_not_fit_completely_is_refused(tmp_path, cancel):
+    source = turbo_file(tmp_path / "source.safetensors", {"alpha": "8"}, extra="transformer_blocks.99.attn.to_q")
+    with pytest.raises(lora_files.LoraError, match="completely"):
+        cuda.turbo_copy(version("int8-cuda"), source, tmp_path, cancel)
 
 
 def test_memory_plan_keeps_the_text_encoder_in_memory_when_it_fits(tmp_path):

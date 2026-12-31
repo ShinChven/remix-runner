@@ -146,7 +146,7 @@ def slow_model(server, monkeypatch):
 
     class Store:
         def __init__(self, root):
-            pass
+            self.root = root
 
         def read(self):
             return {"fake@v1": deployment} if model.arrived.is_set() else {}

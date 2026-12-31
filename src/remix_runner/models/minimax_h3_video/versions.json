@@ -120,6 +120,62 @@
         "huggingface": "https://huggingface.co/hancheng-ai/HyperFlow-H3-Flash-FL2VA-MLX-Serve-8bit/resolve/f34a0ec495ecd05390b21f8a589d3ce86f6982e4/config.json"
       }
     },
+    "int4_transformer": {
+      "path": "transformer.safetensors",
+      "bytes": 18698813277,
+      "sha256": "456e606aa546685a2668ce769924a4188a57538b64c679d9897f22bbee1eec9e",
+      "sources": {
+        "huggingface": "https://huggingface.co/gabrielrocco/MiniMax-H3-Ref2VA-MLX-Serve-4bit/resolve/e038bfbe106df9ed76d665dc3ad7d68ec4bc9f55/transformer.safetensors"
+      }
+    },
+    "int4_config": {
+      "path": "config.json",
+      "bytes": 714,
+      "sha256": "b5e8035bd2078baa5b696c10d37506fdce697546b22fc3f8d1ca16b5d20b92d2",
+      "sources": {
+        "huggingface": "https://huggingface.co/gabrielrocco/MiniMax-H3-Ref2VA-MLX-Serve-4bit/resolve/e038bfbe106df9ed76d665dc3ad7d68ec4bc9f55/config.json"
+      }
+    },
+    "int4_turbo_8": {
+      "path": "turbo/minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+      "bytes": 1956193000,
+      "sha256": "6a56f41ab4229c9dd845b9501bbd475ee57e112d846cf2e819d534a1ae928c5a",
+      "sources": {
+        "huggingface": "https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e/minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors"
+      }
+    },
+    "int4_turbo_4": {
+      "path": "turbo/minimax_h3_ref2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
+      "bytes": 1956193000,
+      "sha256": "b4da466e43588004097dfbcde245ccc439c34a26bc997cb76a0b53a1d549ea0d",
+      "sources": {
+        "huggingface": "https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e/minimax_h3_ref2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors"
+      }
+    },
+    "frames_int4_transformer": {
+      "path": "transformer.safetensors",
+      "bytes": 18698813290,
+      "sha256": "a8e5a447024c373117e964034e33262659426d66b18320a5e36e80c82acd00ae",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/MiniMax-H3-FL2VA-MLX-Serve-4bit/resolve/d63902466f58b098d660ae86d18f9ae16bc5dd9c/transformer.safetensors"
+      }
+    },
+    "frames_int4_config": {
+      "path": "config.json",
+      "bytes": 724,
+      "sha256": "37550ca664b3456544564464c1846a87afd890dc2e4d1029114956ea9f82d361",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/MiniMax-H3-FL2VA-MLX-Serve-4bit/resolve/d63902466f58b098d660ae86d18f9ae16bc5dd9c/config.json"
+      }
+    },
+    "frames_int4_turbo": {
+      "path": "turbo_lora.safetensors",
+      "bytes": 779849816,
+      "sha256": "5f3a626cd72c93a8b9318d6760c510bc5092d2ab13aaba1f932c5bab07a416d3",
+      "sources": {
+        "huggingface": "https://huggingface.co/ddalcu/MiniMax-H3-FL2VA-MLX-Serve-4bit/resolve/d63902466f58b098d660ae86d18f9ae16bc5dd9c/turbo_lora.safetensors"
+      }
+    },
     "cuda_nf4_text": {
       "path": "minimax-h3-text-encoder-nf4.safetensors",
       "bytes": 15324775807,
@@ -499,6 +555,51 @@
         "engine"
       ]
     },
+    "int4": {
+      "name": "MiniMax H3 Video, INT4 (Apple Silicon)",
+      "backend": "mlx",
+      "revision": "mlx-serve-26.12.6",
+      "platform": "macos-arm64",
+      "min_memory_gb": 64,
+      "experimental": true,
+      "lora_base": "minimax-h3-ref2va",
+      "files": [
+        "int4_transformer",
+        "text_encoder",
+        "video_decoder",
+        "audio_decoder",
+        "int4_config",
+        "int4_turbo_8",
+        "int4_turbo_4",
+        "tokenizer",
+        "tokenizer_config",
+        "merges",
+        "vocab",
+        "engine"
+      ]
+    },
+    "frames-int4": {
+      "name": "MiniMax H3 Video Start/End Frame, INT4 (Apple Silicon)",
+      "backend": "mlx",
+      "revision": "mlx-serve-26.12.6",
+      "platform": "macos-arm64",
+      "min_memory_gb": 64,
+      "experimental": true,
+      "lora_base": "minimax-h3-fl2va",
+      "files": [
+        "frames_int4_transformer",
+        "frames_text_encoder",
+        "video_decoder",
+        "audio_decoder",
+        "frames_int4_config",
+        "frames_int4_turbo",
+        "tokenizer",
+        "tokenizer_config",
+        "merges",
+        "vocab",
+        "engine"
+      ]
+    },
     "nf4-cuda": {
       "name": "MiniMax H3 Video, NF4 (NVIDIA)",
       "backend": "cuda",
@@ -506,6 +607,8 @@
       "platform": "linux-x86_64",
       "min_memory_gb": 23,
       "experimental": true,
+      "lora_base": "minimax-h3-ref2va",
+      "pruned": true,
       "files": [
         "cuda_refs_dit_nf4",
         "cuda_nf4_text",
@@ -530,6 +633,8 @@
       "platform": "linux-x86_64",
       "min_memory_gb": 38,
       "experimental": true,
+      "lora_base": "minimax-h3-ref2va",
+      "pruned": true,
       "files": [
         "cuda_refs_dit_pruned_fp8_scaled",
         "cuda_int8_text",
@@ -554,6 +659,8 @@
       "platform": "linux-x86_64",
       "min_memory_gb": 38,
       "experimental": true,
+      "lora_base": "minimax-h3-ref2va",
+      "pruned": true,
       "files": [
         "cuda_refs_dit_pruned_int8_convrot",
         "cuda_int8_text",
@@ -578,6 +685,7 @@
       "platform": "linux-x86_64",
       "min_memory_gb": 46,
       "experimental": true,
+      "lora_base": "minimax-h3-ref2va",
       "files": [
         "cuda_refs_dit_int8_convrot",
         "cuda_int8_text",
@@ -602,6 +710,8 @@
       "platform": "linux-x86_64",
       "min_memory_gb": 54,
       "experimental": true,
+      "lora_base": "minimax-h3-ref2va",
+      "pruned": true,
       "files": [
         "cuda_refs_dit_pruned_bf16",
         "cuda_int8_text",
@@ -626,6 +736,8 @@
       "platform": "linux-x86_64",
       "min_memory_gb": 23,
       "experimental": true,
+      "lora_base": "minimax-h3-fl2va",
+      "pruned": true,
       "files": [
         "cuda_frames_dit_nf4",
         "cuda_nf4_text",
@@ -650,6 +762,8 @@
       "platform": "linux-x86_64",
       "min_memory_gb": 38,
       "experimental": true,
+      "lora_base": "minimax-h3-fl2va",
+      "pruned": true,
       "files": [
         "cuda_frames_dit_pruned_fp8_scaled",
         "cuda_int8_text",
@@ -674,6 +788,8 @@
       "platform": "linux-x86_64",
       "min_memory_gb": 38,
       "experimental": true,
+      "lora_base": "minimax-h3-fl2va",
+      "pruned": true,
       "files": [
         "cuda_frames_dit_pruned_int8_convrot",
         "cuda_int8_text",
@@ -698,6 +814,7 @@
       "platform": "linux-x86_64",
       "min_memory_gb": 46,
       "experimental": true,
+      "lora_base": "minimax-h3-fl2va",
       "files": [
         "cuda_frames_dit_int8_convrot",
         "cuda_int8_text",
@@ -722,6 +839,8 @@
       "platform": "linux-x86_64",
       "min_memory_gb": 54,
       "experimental": true,
+      "lora_base": "minimax-h3-fl2va",
+      "pruned": true,
       "files": [
         "cuda_frames_dit_pruned_bf16",
         "cuda_int8_text",
