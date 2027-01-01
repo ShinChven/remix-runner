@@ -4,6 +4,11 @@ Runs open image and video models on your own computer for [Remix Studio](https:/
 You start a job in Remix Studio, your computer makes the image or video, and it lands in the project's album.
 The computer only makes outgoing connections, so nothing needs to be opened to the internet.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/runner-dark.svg">
+  <img alt="How Remix Runner works. Jobs wait in the Remix Studio queue. Each runner asks for work, makes the image or video on your machine and uploads the result to the album. Runners with the same model share a batch." src="assets/runner-light.svg" width="100%">
+</picture>
+
 | Model | Makes | Runs on |
 |---|---|---|
 | MiniMax H3 Image | Images, from a prompt or by editing up to 16 images | Mac, NVIDIA |
