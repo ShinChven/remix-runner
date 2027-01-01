@@ -19,3 +19,10 @@ To make a video, name the model. `--quality` is then `768p` (default), or `360p`
 ```bash
 remix-runner run-local --model minimax-h3-video@flash-int8 --prompt "A red boat drifts on a pond" --aspect-ratio 16:9 --duration 5
 ```
+
+To enlarge an image, use an upscaler. It takes one `--image`, no prompt and no aspect ratio, and `--quality` is the
+scale: `4x`, `2x` or `4K`. See [SeedVR2](seedvr2.md):
+
+```bash
+remix-runner run-local --model seedvr2-3b@fp16 --image photo.png --quality 4x
+```

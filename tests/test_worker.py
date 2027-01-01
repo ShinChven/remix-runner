@@ -462,3 +462,44 @@ def test_a_model_without_loras_refuses_them_and_offers_none(server, model, make)
     wait_for(lambda: server.failed)
     assert "takes no LoRAs" in server.failed[0][1]["message"] and not model.requests
     assert "loras" not in server.sessions[0]["models"][0]
+
+
+@pytest.fixture
+def upscaler(model, monkeypatch):
+    """The model as one that enlarges its only input."""
+    offer = model.manifest(model.version).model_copy(update={
+        "task": "upscale",
+        "options": ModelOptions(qualities=["4x", "2x"], supports_reference_images=True),
+        "input_limits": InputLimits(max_files=1, image=MediaLimit(max_files=1, roles=["reference"])),
+    })
+    monkeypatch.setattr(model, "manifest", lambda version, **_: offer)
+    monkeypatch.setattr(model, "upscaled_size", lambda source, scale: (
+        (len(source.read_bytes()) // 100 * int(scale[0]), 64)), raising=False)
+    return model
+
+
+def test_an_upscale_needs_no_prompt_and_takes_its_size_from_the_file(server, upscaler, make):
+    server.add_task("default", files=[PNG_A], prompt="", options={})
+    server.add_task("asked", files=[PNG_A], prompt="", options={"quality": "2x"})
+    make()
+    wait_for(lambda: len(server.completed) == 2)
+    assert [(r.scale, r.width, r.prompt) for r in upscaler.requests] == [("4x", 28, ""), ("2x", 14, "")]
+    assert server.sessions[0]["models"][0]["task"] == "upscale"
+
+
+@pytest.mark.parametrize(("files", "options", "message"), [
+    ([], {}, "one file at a time"),
+    ([PNG_A], {"quality": "8x"}, "Use 4x or 2x"),
+])
+def test_an_upscale_that_cannot_run_fails_for_good(server, upscaler, make, files, options, message):
+    server.add_task(files=files, prompt="", options=options)
+    make()
+    _, failed = wait_for(lambda: server.failed)[0]
+    assert message in failed["message"] and failed["retryable"] is False and not upscaler.requests
+
+
+def test_a_model_that_makes_something_needs_a_prompt(server, model, make):
+    server.add_task(prompt=" ")
+    make()
+    _, failed = wait_for(lambda: server.failed)[0]
+    assert "prompt is empty" in failed["message"] and not model.requests

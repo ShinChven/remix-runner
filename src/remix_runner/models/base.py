@@ -9,6 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
+from ..errors import InvalidRequest
 from ..protocol import Hardware, ModelManifest, Stage
 
 
@@ -90,6 +91,8 @@ class GenerateRequest:
     steps: int | None = None
     # At most loras.MAX_LORAS, all made for the version's `lora_base`.
     loras: tuple[LoraUse, ...] = ()
+    # How far to enlarge the only reference, as the manifest offers it: "4x" or "4K". None for other models.
+    scale: str | None = None
 
 
 @dataclass(frozen=True)
@@ -140,3 +143,14 @@ class Model(ABC):
         cancel: threading.Event,
     ) -> GenerateResult:
         """Render one image or video into request.output. Raises Cancelled soon after `cancel` is set."""
+
+
+class Upscaler(Model):
+    """A model that enlarges one file. Its size follows from that file, and its manifest has the task "upscale"."""
+
+    def output_size(self, aspect_ratio, size):
+        raise InvalidRequest("The size of an enlarged file follows from the file, not from an aspect ratio")
+
+    @abstractmethod
+    def upscaled_size(self, source: Path, scale: str) -> tuple[int, int]:
+        """Final width and height in pixels. Raises InvalidRequest for a file it cannot enlarge that much."""

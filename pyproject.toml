@@ -15,6 +15,9 @@ dependencies = [
 [project.optional-dependencies]
 # Pinned exactly: the runner uses private parts of this library.
 mlx = ["h3-image-mlx==0.1.0a10; sys_platform == 'darwin' and platform_machine == 'arm64'"]
+# What enlarges images on a Mac. Apart from the rest, because it brings about 1 GB of other libraries.
+# Pinned exactly: the runner reports progress through private parts of it.
+upscale = ["mflux==0.25.0; sys_platform == 'darwin' and platform_machine == 'arm64'"]
 # Pinned exactly as well. CUDA 12 builds, because they run on older drivers too.
 cuda = [
     "diffsynth==2.2.5; sys_platform == 'linux' and platform_machine == 'x86_64'",
@@ -39,6 +42,13 @@ dev = [
     "pytest>=8",
     "pytest-xdist>=3.9.0",
     "ruff>=0.8",
+]
+
+[tool.uv]
+# The machines the runner supports. mflux asks for another mlx on Linux, where it is never installed.
+environments = [
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 
 [[tool.uv.index]]

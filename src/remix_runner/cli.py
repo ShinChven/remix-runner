@@ -336,8 +336,22 @@ def cmd_run_local(args, settings, store, cancel) -> None:
     offer = model.manifest(version, small_images=True)
     video = "video" in offer.outputs
     sizes = offer.options.resolutions if video else offer.options.qualities
-    width, height = model.output_size(args.aspect_ratio, args.quality or sizes[0])
-    duration = (args.duration or offer.options.durations[0]) if video else None
+    size = args.quality or sizes[0]
+    scale = None
+    if offer.task == "upscale":
+        if prompt:
+            raise InvalidRequest(f"{version.name} takes no prompt")
+        if len(args.image) != 1:
+            raise InvalidRequest(f"{version.name} enlarges one file: give it with --image")
+        if size not in sizes:
+            raise InvalidRequest(f"{version.name} does not offer '{size}'. Use {' or '.join(sizes)}")
+        scale = size
+        width, height = model.upscaled_size(args.image[0], scale)
+    elif not prompt:
+        raise InvalidRequest("Give a --prompt or a --prompt-file")
+    else:
+        width, height = model.output_size(args.aspect_ratio, size)
+    duration = (args.duration or offer.options.durations[0]) if video and not scale else None
     if args.duration and duration not in (offer.options.durations or ()):
         raise InvalidRequest(f"{version.name} does not offer {args.duration} seconds")
     seed = args.seed if args.seed is not None else secrets.randbelow(2**32)
@@ -361,9 +375,9 @@ def cmd_run_local(args, settings, store, cancel) -> None:
         for lora in loras:
             console.say(f"With LoRA {lora.name}, strength {lora.strength:g}")
         request = GenerateRequest(
-            prompt=prompt, width=width, height=height, seed=seed, output=output,
+            prompt=prompt or "", width=width, height=height, seed=seed, output=output,
             references=tuple(args.image), **frames, stall_seconds=settings.stall_minutes * 60, duration=duration,
-            steps=args.steps, loras=loras,
+            steps=args.steps, loras=loras, scale=scale,
         )
         result = model.generate(version, files, request, console.progress, cancel)
     total = time.monotonic() - began
@@ -434,8 +448,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     local = commands.add_parser("run-local", help="generate an image or video without the server")
     local.add_argument("--model", default=DEFAULT_MODEL, help=f"default {DEFAULT_MODEL}")
-    text = local.add_mutually_exclusive_group(required=True)
-    text.add_argument("--prompt")
+    text = local.add_mutually_exclusive_group()
+    text.add_argument("--prompt", help="what to make; not for SeedVR2, which enlarges")
     text.add_argument("--prompt-file", type=Path)
     local.add_argument("--image", type=Path, action="append", default=[],
                        help="a reference image; repeat for <Picture 2>, <Picture 3>, ...")
@@ -443,7 +457,7 @@ def build_parser() -> argparse.ArgumentParser:
     local.add_argument("--last-frame", type=Path, help="the picture a video ends on (start/end frame models)")
     local.add_argument("--aspect-ratio", default="1:1", help="default 1:1")
     local.add_argument("--quality", help="images: 2K (default), 4K, or 0.5K for a quick test, "
-                                         "Qwen 1K (default), 2K or 0.5K; "
+                                         "Qwen 1K (default), 2K or 0.5K; SeedVR2 4x (default), 2x or 4K; "
                                          "videos: 360p to 1440p (default 768p, LTX 720p)")
     local.add_argument("--duration", type=int, help="seconds of video")
     local.add_argument("--steps", type=int, help="MiniMax H3 videos: 4, 8 or, for some versions, 6; "

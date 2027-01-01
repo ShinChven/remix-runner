@@ -1,0 +1,36 @@
+{
+  "files": {
+    "dit_3b": {
+      "path": "seedvr2_ema_3b_fp16.safetensors",
+      "bytes": 6783018808,
+      "sha256": "2fd0e03a3dad24e07086750360727ca437de4ecd456f769856e960ae93e2b304",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/numz/SeedVR2_comfyUI/resolve/5abc4d1b09abd801c20729f0e616f4376c65c4ec/seedvr2_ema_3b_fp16.safetensors",
+        "huggingface": "https://huggingface.co/numz/SeedVR2_comfyUI/resolve/09ced71023636e9bc8cdf9cdecfb2625d1e691e8/seedvr2_ema_3b_fp16.safetensors"
+      }
+    },
+    "vae": {
+      "path": "ema_vae_fp16.safetensors",
+      "bytes": 501324814,
+      "sha256": "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1",
+      "sources": {
+        "modelscope": "https://modelscope.cn/models/numz/SeedVR2_comfyUI/resolve/5abc4d1b09abd801c20729f0e616f4376c65c4ec/ema_vae_fp16.safetensors",
+        "huggingface": "https://huggingface.co/numz/SeedVR2_comfyUI/resolve/09ced71023636e9bc8cdf9cdecfb2625d1e691e8/ema_vae_fp16.safetensors"
+      }
+    }
+  },
+  "versions": {
+    "fp16": {
+      "name": "SeedVR2 3B upscaler, FP16 (Apple Silicon)",
+      "backend": "mlx",
+      "revision": "mflux-0.25.0",
+      "platform": "macos-arm64",
+      "min_memory_gb": 32,
+      "experimental": true,
+      "files": [
+        "dit_3b",
+        "vae"
+      ]
+    }
+  }
+}
