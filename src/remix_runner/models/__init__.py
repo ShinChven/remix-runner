@@ -8,8 +8,9 @@ from .ltx_video import MODEL as LTX_VIDEO
 from .minimax_h3_image import MODEL as MINIMAX_H3_IMAGE
 from .minimax_h3_video import MODEL as MINIMAX_H3_VIDEO
 from .qwen_image import MODEL as QWEN_IMAGE
+from .seedvr2 import MODEL as SEEDVR2
 
-MODELS: dict[str, Model] = {m.id: m for m in (MINIMAX_H3_IMAGE, MINIMAX_H3_VIDEO, LTX_VIDEO, QWEN_IMAGE)}
+MODELS: dict[str, Model] = {m.id: m for m in (MINIMAX_H3_IMAGE, MINIMAX_H3_VIDEO, LTX_VIDEO, QWEN_IMAGE, SEEDVR2)}
 
 
 def all_versions() -> list[tuple[Model, Version]]:

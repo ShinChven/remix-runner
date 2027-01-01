@@ -383,12 +383,13 @@ class Worker:
             raise InvalidRequest(f"This runner does not understand part of the job ({fields}). Update the runner") \
                 from None
         model, version = self._find(task)
-        width, height, duration = self._check(task, model, version)
+        size, duration, scale = self._check(task, model, version)
+        shown = "{}x{}".format(*size) if size else f"enlarged {scale}"
         suffix = "mp4" if task.output.type == "video" else "png"
-        event("task started", task=task.id, attempt=task.attempt, version=version.key, width=width, height=height,
+        event("task started", task=task.id, attempt=task.attempt, version=version.key, size=shown,
               inputs=len(task.inputs), loras=len(task.options.loras))
         self.console.restart()
-        self.console.say(f"Job {task.id[:8]}: {version.name}, {width}x{height}, {len(task.inputs)} input files")
+        self.console.say(f"Job {task.id[:8]}: {version.name}, {shown}, {len(task.inputs)} input files")
 
         def report(progress: Progress, cached: bool | None = None) -> None:
             self.console.progress(progress)
@@ -415,11 +416,12 @@ class Worker:
                     frames[item.role] = path
                 report(Progress("inputs", item.index + 1, len(task.inputs)), cached)
                 current.log(f"Reference {item.index + 1}: {'already here' if cached else 'downloaded'}")
+            width, height = size or model.upscaled_size(references[0], scale)
             seed = task.options.seed if task.options.seed is not None else secrets.randbelow(2**32)
             request = GenerateRequest(
                 prompt=task.prompt, width=width, height=height, seed=seed, output=work / f"result.{suffix}",
                 references=tuple(references), **frames, duration=duration,
-                stall_seconds=self.settings.stall_minutes * 60, loras=loras,
+                stall_seconds=self.settings.stall_minutes * 60, loras=loras, scale=scale,
             )
             result = model.generate(version, files, request, report, current.cancel)
             stages = ", ".join(f"{stage} {seconds:.0f} s" for stage, seconds in result.stage_seconds.items())
@@ -440,8 +442,13 @@ class Worker:
             raise ModelNotReady(f"{task.model}@{task.version} is not on this runner")
         return model, version
 
-    def _check(self, task: Task, model: Model, version: Version) -> tuple[int, int, int | None]:
-        """The server may only ask for what this version offers. Returns the size and length to render."""
+    def _check(
+        self, task: Task, model: Model, version: Version,
+    ) -> tuple[tuple[int, int] | None, int | None, str | None]:
+        """The server may only ask for what this version offers. Returns the size, length and scale to render.
+
+        There is no size yet for a model that enlarges: it follows from a file that is still to be downloaded.
+        """
         offer = model.manifest(version, small_images=self.settings.small_images)
         if task.output.type not in offer.outputs:
             raise InvalidRequest(f"{version.name} cannot make a {task.output.type}")
@@ -459,6 +466,17 @@ class Worker:
             raise InvalidRequest(f"{version.name} takes no LoRAs")
         if len(wanted) > MAX_LORAS or len(set(wanted)) != len(wanted):
             raise InvalidRequest(f"A job can use up to {MAX_LORAS} different LoRAs")
+        if offer.task == "upscale":
+            if len(task.inputs) != 1:
+                raise InvalidRequest(f"{version.name} enlarges one file at a time, not {len(task.inputs)}")
+            video = task.output.type == "video"
+            choices = offer.options.resolutions if video else offer.options.qualities
+            choice = (task.options.resolution if video else task.options.quality) or choices[0]
+            if choice not in choices:
+                raise InvalidRequest(f"{version.name} does not offer '{choice}'. Use {' or '.join(choices)}")
+            return None, None, choice
+        if not task.prompt.strip():
+            raise InvalidRequest("The prompt is empty")
         ratio = task.options.aspect_ratio or offer.options.aspect_ratios[0]
         if task.output.type == "video":
             resolution = task.options.resolution or offer.options.resolutions[0]
@@ -467,11 +485,11 @@ class Worker:
                 raise InvalidRequest(f"{version.name} does not offer resolution '{resolution}'")
             if duration not in offer.options.durations:
                 raise InvalidRequest(f"{version.name} does not offer {duration} seconds")
-            return *model.output_size(ratio, resolution), duration
+            return model.output_size(ratio, resolution), duration, None
         quality = task.options.quality or offer.options.qualities[0]
         if quality not in offer.options.qualities:
             raise InvalidRequest(f"{version.name} does not offer quality '{quality}' here")
-        return *model.output_size(ratio, quality), None
+        return model.output_size(ratio, quality), None, None
 
     def _report_failure(self, current: CurrentTask, code: str, message: str, retryable: bool, *, insist: bool) -> None:
         request = FailRequest(attempt=current.held.attempt, code=code, message=message[:2000], retryable=retryable)

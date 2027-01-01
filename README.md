@@ -8,6 +8,7 @@ The computer only makes outgoing connections, so nothing needs to be opened to t
 |---|---|---|
 | MiniMax H3 Image | Images, from a prompt or by editing up to 16 images | Mac, NVIDIA |
 | [Qwen-Image-2.1](docs/qwen-image.md) | Images, from a prompt or by editing up to 10 images | Mac, NVIDIA |
+| [SeedVR2](docs/seedvr2.md) | An image 2 or 4 times larger, or up to 4K, with added detail | Mac |
 | [MiniMax H3](docs/h3-video.md) | Videos with sound, from reference images or a start and end frame | Mac, NVIDIA |
 | [LTX-2.5](docs/ltx-video.md) | Videos with sound, from a prompt or a start and end frame | Mac, NVIDIA |
 
@@ -57,6 +58,7 @@ In a project, choose the provider **Remix Runner** and its model, then generate 
 
 - [Models](docs/models.md): every version, what it needs, and how to manage them
 - [Qwen-Image-2.1 images](docs/qwen-image.md)
+- [Enlarge images with SeedVR2](docs/seedvr2.md)
 - [MiniMax H3 videos](docs/h3-video.md), and the [memory they need on a Mac](docs/video-memory.md)
 - [LTX-2.5 videos](docs/ltx-video.md)
 - [LoRAs](docs/loras.md): add a style, a character or an object to a model

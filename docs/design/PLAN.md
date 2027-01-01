@@ -205,6 +205,10 @@ manifest. The server stores it and replies with the timing settings to follow (s
   existing pickers can show them.
 - `inputLimits` and `outputs` are new. They say which file types a model accepts, how
   many of each, and what it produces. A type that is not listed is not accepted.
+- `"task": "upscale"` marks a model that enlarges one file. Its `qualities` (images) or
+  `resolutions` (videos) are scales such as `4x`, or a size to reach such as `4K`, its `aspectRatios` are empty, and its tasks
+  have an empty `prompt` and exactly one input. The size follows from that input. A model
+  that makes something from a prompt leaves `task` out.
 - The runner advertises only model versions that are deployed and active (section 5).
   It sends the manifest again when that changes, without a restart.
 - Each version is a separate choice in Remix Studio, identified as

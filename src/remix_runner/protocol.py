@@ -105,6 +105,9 @@ class ModelManifest(Strict):
     options: ModelOptions
     input_limits: InputLimits
     outputs: list[OutputType] = Field(min_length=1)
+    # "upscale": enlarges one file. It takes no prompt, and its qualities (images) or resolutions (videos)
+    # are scales such as "4x", or a size to reach such as "4K". None for a model that makes something from a prompt.
+    task: Literal["upscale"] | None = None
     # None when the version takes no LoRAs.
     loras: LoraSupport | None = None
 
@@ -203,7 +206,8 @@ class Task(Envelope):
     attempt: int = Field(ge=1)
     model: Slug
     version: Slug
-    prompt: str = Field(min_length=1)
+    # Empty for a model that enlarges.
+    prompt: str
     options: TaskOptions
     inputs: list[TaskInput] = []
     output: TaskOutput
